@@ -298,7 +298,7 @@ function rulesLooks(){
   if(g.miss){ui.looks=[];ui.more=false;msg('lookMsg',`Щоб зібрати образ, бракує речей з тегами: ${g.miss.map(c=>CATS[c].toLowerCase()).join(', ')}${g.miss.includes('outer')?' (у холод потрібен теплий верхній одяг)':''}. Відкрийте річ у «Гардеробі» і вкажіть тип та колір.`,true);renderStylist();return}
   if(!g.pick.length){ui.looks=[];ui.more=false;msg('lookMsg','Ви переглянули всі комбінації. Змініть сценарій або сезон.');renderStylist();return}
   msg('lookMsg','');
-  ui.looks=g.pick.map((p,k)=>({title:'Образ '+ROMAN[k],kick:s.n,why:p.why,list:p.list,pen:p.pen,src:'rules',locked:[],ev,key:p.key}));
+  ui.looks=g.pick.map((p,k)=>({title:'Образ '+ROMAN[k],kick:s.n,why:p.why,list:p.list,pen:p.pen,src:'rules',locked:[],ev,key:p.key,fresh:true}));
   ui.more=g.total>ui.shown.length+g.pick.length;renderStylist();
 }
 /* Lock & Shuffle: replace every unlocked piece with the best-matching other piece of the same category */
@@ -314,7 +314,7 @@ function shuffleLook(n){
     if(best){list[k]=best;changed++}}
   if(!changed){msg('lookMsg','У гардеробі немає інших речей цих категорій для заміни.',true);return}
   const r=scoreCombo(list,ev);msg('lookMsg','');
-  ui.looks[n]={...L,list,why:r.why,pen:r.pen,src:'mix',key:list.map(i=>i.id).join('|'),saved:false};
+  ui.looks[n]={...L,list,why:r.why,pen:r.pen,src:'mix',key:list.map(i=>i.id).join('|'),saved:false,fresh:true};
   renderStylist();
 }
 
@@ -400,7 +400,7 @@ async function aiStylist(q,scn,more){
     const outs=(Array.isArray(j.outfits)?j.outfits:[]).map(o=>({title:String(o.title||'Образ').slice(0,60),why:String(o.why||'').slice(0,400),
       list:[...new Set(Array.isArray(o.ids)?o.ids.map(String):[])].map(id=>S.items[id]&&!S.items[id].del&&{...S.items[id],id}).filter(Boolean)})).filter(o=>o.list.length>=2).slice(0,4);
     const ev=evFor(scn);
-    ui.looks=outs.map(o=>({title:o.title,kick:scn?scn.n:'Свій запит',why:o.why?[o.why]:[],list:o.list,pen:null,src:'ai',locked:[],ev,key:o.list.map(i=>i.id).join('|')}));
+    ui.looks=outs.map(o=>({title:o.title,kick:scn?scn.n:'Свій запит',why:o.why?[o.why]:[],list:o.list,pen:null,src:'ai',locked:[],ev,key:o.list.map(i=>i.id).join('|'),fresh:true}));
     ui.more=outs.length>0;
     if(!outs.length)msg('lookMsg',j.note?String(j.note):'Стиліст не зміг зібрати образ з ваших речей. Спробуйте сформулювати запит інакше.',true);
     else if(j.note)msg('lookMsg','Порада стиліста: '+String(j.note));
@@ -448,7 +448,7 @@ async function tryOnRun(){
     const j=await oaiFetch('images/edits',{method:'POST',body:fd});const d=j&&j.data&&j.data[0];
     const img=d&&d.b64_json?'data:image/jpeg;base64,'+d.b64_json:'';
     if(!img)throw {ai:'bad'};
-    tryRes=img;idbSet('tryon',{img,ids:items.map(i=>i.id)}).catch(()=>{});
+    tryRes=img;ui.to.reveal=true;idbSet('tryon',{img,ids:items.map(i=>i.id)}).catch(()=>{});
   }catch(e){msg('toMsg',aiErrText(e),true)}
   ui.to.busy=false;renderTryon();
 }
@@ -470,15 +470,16 @@ function pic(i){
   const c=COLM[i.color];return `${c?`<span class="sw" style="background:${c.h}"></span>`:''}<span class="nm">${esc(i.name)}${i.thumbErr?' · фото не відкрилось':''}</span>`;
 }
 const sortList=l=>[...l].sort((a,b)=>ORDER.indexOf(a.cat)-ORDER.indexOf(b.cat));
-function mood(list,n){
+const TINTS=['--sand','--sky','--sage','--rose'];
+function mood(list,n,ti){
   const l=sortList(list).slice(0,6);const locked=n!=null?new Set(ui.looks[n].locked):null;
-  return `<div class="mood m${l.length}">${l.map((i,k)=>`<div class="pc" style="grid-area:${'abcdef'[k]}">${pic(i)}${locked?`<button class="lock" type="button" data-lock="${n}" data-id="${esc(i.id)}" aria-pressed="${locked.has(i.id)}" aria-label="${locked.has(i.id)?'Зняти фіксацію':'Зафіксувати'}: ${esc(i.name)}">${ic(locked.has(i.id)?'lock':'unlock',18)}</button>`:''}</div>`).join('')}</div>`;
+  return `<div class="mood m${l.length}" style="--t:var(${TINTS[(ti||0)%TINTS.length]})">${l.map((i,k)=>`<div class="pc" style="grid-area:${'abcdef'[k]};--k:${k}">${pic(i)}${locked?`<button class="lock" type="button" data-lock="${n}" data-id="${esc(i.id)}" aria-pressed="${locked.has(i.id)}" aria-label="${locked.has(i.id)?'Зняти фіксацію':'Зафіксувати'}: ${esc(i.name)}">${ic(locked.has(i.id)?'lock':'unlock',18)}</button>`:''}</div>`).join('')}</div>`;
 }
 const penTag=p=>p==null?['ok','ШІ']:p===0?['ok','Точне попадання']:p===1?['','Добрий варіант']:['warn','Компроміс'];
 function lookCard(L,n){
   const t=penTag(L.src==='ai'?null:L.pen);const why=(L.why||[]).slice(0,L.src==='ai'?1:2).join('. ');
-  return `<article class="look"><div class="look-h"><div><p class="kick">${esc(L.kick||'')}</p><h3>${esc(L.title)}</h3></div><span class="tag ${t[0]}">${t[1]}</span></div>
-  ${mood(L.list,n)}${why?`<p class="why">${esc(why)}${/[.!?…]$/.test(why)?'':'.'}</p>`:''}
+  return `<article class="look${L.fresh?' fresh':''}"><div class="look-h"><div><p class="kick">${esc(L.kick||'')}</p><h3>${esc(L.title)}</h3></div><span class="tag ${t[0]}">${t[1]}</span></div>
+  ${mood(L.list,n,n)}${why?`<p class="why">${esc(why)}${/[.!?…]$/.test(why)?'':'.'}</p>`:''}
   <div class="acts"><button class="btn" type="button" data-try="${n}">${ic('mirror',18)}Приміряти на собі</button>
   <button class="icon-btn" type="button" data-shuffle="${n}" aria-label="Перемішати незафіксовані речі">${ic('shuffle',20)}</button>
   <button class="icon-btn" type="button" data-save="${n}" aria-pressed="${!!L.saved}" aria-label="${L.saved?'Збережено в лукбук':'Зберегти в лукбук'}">${ic(L.saved?'saved':'bookmark',20)}</button></div></article>`;
@@ -488,7 +489,6 @@ function renderSub(){
   const n=live(S.items).length;const cs={ok:'синхронізовано',busy:'синхронізація…',pending:'зберігаю…',err:'помилка синхронізації',local:'лише на пристрої'}[cloudState]||(tokValid()?'':'лише на пристрої');
   const lead={ward:n?`${n} ${n%10===1&&n%100!==11?'річ':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'речі':'речей'}`:'Ваша колекція',stylist:aiKey()?'Підбирає ШІ':'Підбір за правилами',tryon:'Віртуальна примірка',saved:`${live(S.outfits).length} образів`}[ui.tab];
   $('#sub').textContent=[lead,cs,localOk?'':'пам’ять пристрою недоступна'].filter(Boolean).join(' · ');
-  $('#title').textContent=TITLES[ui.tab];
 }
 const PILLS=[['all','Усі'],['top','Верх'],['bottom','Низ'],['shoes','Взуття'],['outer','Верхній одяг'],['acc','Аксесуари'],['none','Без тегів']];
 function renderWard(){
@@ -499,7 +499,7 @@ function renderWard(){
   const toTag=all.filter(i=>!tagged(i)&&hasThumb(i)).length;$('#aiTagRow').hidden=!toTag;
   $('#aiTagTxt').textContent=aiTagging?'ШІ розпізнає речі…':`Без тегів: ${toTag}. ШІ визначить тип, колір і стиль.`;
   const list=all.filter(i=>ui.catF==='all'?1:ui.catF==='none'?!tagged(i):i.cat===ui.catF).sort((a,b)=>(b.added||0)-(a.added||0));
-  $('#items').innerHTML=list.length?list.map(i=>`<button class="tile" type="button" data-item="${esc(i.id)}" aria-label="${esc(i.name)}${tagged(i)?'':', без тегів'}">${pic(i)}${tagged(i)?'':'<span class="badge"></span>'}</button>`).join('')
+  $('#items').innerHTML=list.length?list.map((i,k)=>`<button class="tile" type="button" style="--i:${k}" data-item="${esc(i.id)}" aria-label="${esc(i.name)}${tagged(i)?'':', без тегів'}">${pic(i)}${tagged(i)?'':'<span class="badge"></span>'}</button>`).join('')
     :all.length?'<div class="empty" style="grid-column:1/-1"><p>У цій категорії порожньо.</p></div>'
     :'<div class="empty" style="grid-column:1/-1"><h2>Гардероб порожній</h2><p>Натисніть + унизу, щоб сфотографувати річ, додати з галереї або підключити папку Google Drive.</p></div>';
 }
@@ -511,6 +511,7 @@ function renderStylist(){
   if(ui.busy){$('#outs').innerHTML=[0,1].map(()=>'<div class="sk-card"><div class="sk-line shimmer"></div><div class="sk-mood shimmer"></div><div class="sk-line shimmer" style="width:85%"></div></div>').join('');$('#more').hidden=true;return}
   if(!ui.looks.length){$('#outs').innerHTML=$('#lookMsg').innerHTML?'':`<div class="empty" style="grid-column:1/-1"><h2>Що вдягнути?</h2><p>${live(S.items).length?'Оберіть сценарій угорі або опишіть свою подію.':'Спершу додайте речі в гардероб: кнопка + унизу.'}</p></div>`;$('#more').hidden=true;return}
   $('#outs').innerHTML=ui.looks.map(lookCard).join('');$('#more').hidden=!ui.more;
+  for(const L of ui.looks)L.fresh=false;
 }
 const TO_SEG=[['looks','Образи'],['top','Верх'],['bottom','Низ'],['outer','Верхній одяг'],['shoes','Взуття'],['acc','Аксесуари']];
 function toLooks(){
@@ -521,6 +522,7 @@ function toLooks(){
 function renderTryon(){
   const img=$('#stImg'),src=tryRes||avatar;
   img.hidden=!src;if(src&&!$('#stage').classList.contains('orig'))img.src=src;
+  if(ui.to.reveal){ui.to.reveal=false;img.classList.remove('reveal');void img.offsetWidth;img.classList.add('reveal')}
   $('#stPh').hidden=!!src;$('#stTools').hidden=!avatar||ui.to.busy;$('#stReset').hidden=!tryRes;
   $('#stHint').hidden=!(tryRes&&avatar)||ui.to.busy;$('#stLoad').hidden=!ui.to.busy;
   const looks=toLooks();if(ui.to.seg==='looks'&&!looks.length)ui.to.seg='top';
@@ -539,12 +541,31 @@ function renderTryon(){
 }
 function renderSaved(){
   const os=live(S.outfits).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
-  $('#savedList').innerHTML=os.length?os.map(([id,o])=>{const list=(o.ids||[]).map(x=>S.items[x]&&!S.items[x].del&&{...S.items[x],id:x}).filter(Boolean);
+  const box=$('#savedList');const keep=box.classList.contains('book')?box.scrollLeft:0;
+  box.className=os.length?'book':'looks';$('#bookBar').hidden=!os.length;
+  const pad=n=>String(n).padStart(2,'0');
+  box.innerHTML=os.length?os.map(([id,o],k)=>{const list=(o.ids||[]).map(x=>S.items[x]&&!S.items[x].del&&{...S.items[x],id:x}).filter(Boolean);
     const ai=o.ev==='ai';const why=Array.isArray(o.why)?o.why.slice(0,2).join('. '):String(o.why||'');
-    const title=o.title||(EVS[o.ev]?.n)||'Образ';const kick=[o.kick||(ai?'Від ШІ':EVS[o.ev]?.n),SEA[o.season]].filter(Boolean).join(' · ');
-    return `<article class="look"><div class="look-h"><div><p class="kick">${esc(kick)}</p><h3>${esc(title)}</h3></div></div>${list.length?mood(list,null):'<div class="empty">Речі з цього образу видалені.</div>'}${why?`<p class="why">${esc(why)}</p>`:''}
+    const title=o.title||(EVS[o.ev]?.n)||'Образ';const kick=['№ '+pad(k+1),o.kick||(ai?'Від ШІ':EVS[o.ev]?.n),SEA[o.season]].filter(Boolean).join(' · ');
+    return `<article class="look" data-slide="${k}"><div class="look-h"><div><p class="kick">${esc(kick)}</p><h3>${esc(title)}</h3></div></div>${list.length?mood(list,null,k):'<div class="empty">Речі з цього образу видалені.</div>'}${why?`<p class="why">${esc(why)}</p>`:''}
     <div class="acts">${list.length?`<button class="btn" type="button" data-trysaved="${esc(id)}">${ic('mirror',18)}Приміряти</button>`:''}<button class="btn ghost" type="button" data-unsave="${esc(id)}">Прибрати</button></div></article>`}).join('')
     :'<div class="empty" style="grid-column:1/-1"><h2>Лукбук порожній</h2><p>Збережіть образ у «Стилісті», натиснувши закладку на картці.</p></div>';
+  $('#bookDots').innerHTML=os.length>1?os.map((o,k)=>`<button type="button" data-dot="${k}" aria-label="Образ ${k+1}"></button>`).join(''):'';
+  box.scrollLeft=keep;bookWatch(os.length);
+}
+/* lookbook carousel: which slide is centred drives the counter, dots and the scale of the neighbours */
+let bookObs=null,bookCur=0;
+function bookMark(k,n){
+  bookCur=k;for(const s of document.querySelectorAll('#savedList .look'))s.classList.toggle('on',+s.dataset.slide===k);
+  for(const d of document.querySelectorAll('#bookDots button'))d.setAttribute('aria-current',+d.dataset.dot===k);
+  $('#bookCount').innerHTML=`${String(k+1).padStart(2,'0')} <small>/ ${String(n).padStart(2,'0')}</small>`;
+}
+function bookWatch(n){
+  if(bookObs)bookObs.disconnect();if(!n)return;
+  bookMark(Math.min(bookCur,n-1),n);
+  if(!('IntersectionObserver' in window)){for(const s of document.querySelectorAll('#savedList .look'))s.classList.add('on');return}
+  bookObs=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)bookMark(+e.target.dataset.slide,n)},{root:$('#savedList'),threshold:.6});
+  for(const s of document.querySelectorAll('#savedList .look'))bookObs.observe(s);
 }
 function renderSet(){
   const e=email(),on=tokValid();
@@ -557,11 +578,26 @@ function renderSet(){
   $('#addDriveTxt').textContent=s.folderId?'Оновити з Google Drive':'Папка Google Drive';
 }
 function render(){renderSub();renderSet();({ward:renderWard,stylist:renderStylist,tryon:renderTryon,saved:renderSaved})[ui.tab]()}
+let animT=null,firstTab=true;
 function setTab(t){
-  if(ui.tab!==t)window.scrollTo(0,0);ui.tab=t;
+  const changed=ui.tab!==t||firstTab;if(ui.tab!==t)window.scrollTo(0,0);ui.tab=t;
+  document.body.dataset.tab=t;
   for(const b of document.querySelectorAll('.dock [data-tab]')){if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
-  for(const s of Object.keys(TITLES))$('#'+s).hidden=s!==t;render();
+  for(const s of Object.keys(TITLES))$('#'+s).hidden=s!==t;
+  if(changed){
+    $('#title').innerHTML=`<span class="w">${esc(TITLES[t])}</span>`;
+    const sec=$('#'+t);for(const s of document.querySelectorAll('main>section'))s.classList.remove('anim');
+    void sec.offsetWidth;sec.classList.add('anim');clearTimeout(animT);animT=setTimeout(()=>sec.classList.remove('anim'),1300);
+  }
+  firstTab=false;render();moveInd();
 }
+/* dock indicator follows the active icon */
+function moveInd(){
+  const ic=document.querySelector('.dock [aria-current=page] svg'),ind=$('#dockInd');if(!ic||!ind)return;
+  const d=$('.dock').getBoundingClientRect(),r=ic.getBoundingClientRect();
+  ind.style.transform=`translate(${Math.round(r.left-d.left+r.width/2-28)}px,${Math.round(r.top-d.top+r.height/2-16)}px)`;
+}
+window.addEventListener('resize',moveInd);
 
 /* ================= theme: light (milk) / dark (black) / system ================= */
 const darkMQ=matchMedia('(prefers-color-scheme: dark)');
@@ -628,6 +664,7 @@ document.addEventListener('click',e=>{
   else if(d.sty){const s=eDraft.styles;s.includes(d.sty)?s.splice(s.indexOf(d.sty),1):s.push(d.sty);drawEdit()}
   else if(d.esea){const s=eDraft.seasons;s.includes(d.esea)?s.splice(s.indexOf(d.esea),1):s.push(d.esea);drawEdit()}
   else if(d.themeSet)setTheme(d.themeSet);
+  else if(d.dot!==undefined){const s=document.querySelector(`#savedList .look[data-slide="${+d.dot}"]`);if(s){const box=$('#savedList');box.scrollTo({left:s.offsetLeft-(box.clientWidth-s.clientWidth)/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}}
   else if(d.fid)chooseFolder(d.fid,d.fname);
   else if(d.login)signIn('');
 });
@@ -642,7 +679,8 @@ delBtn.onclick=()=>{if(delBtn.dataset.armed){change('items',eId,null);$('#edit')
 $('#edit').addEventListener('close',()=>{delete delBtn.dataset.armed;delBtn.textContent='Видалити'});
 $('#ePhoto').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const url=URL.createObjectURL(f);try{eDraft.thumb=await shrink(url);delete eDraft.thumbErr;drawEdit()}catch(x){}URL.revokeObjectURL(url)};
 $('#eAi').onclick=editAi;
-$('#addBtn').onclick=()=>$('#addDlg').showModal();
+$('#addBtn').onclick=()=>{$('#addDlg').showModal();$('#addBtn').classList.add('open')};
+$('#addDlg').addEventListener('close',()=>$('#addBtn').classList.remove('open'));
 $('#addClose').onclick=()=>$('#addDlg').close();
 $('#cam').onchange=e=>{$('#addDlg').close();addPhotos(e.target.files);e.target.value=''};
 $('#gal').onchange=e=>{$('#addDlg').close();addPhotos(e.target.files);e.target.value=''};

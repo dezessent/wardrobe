@@ -1,5 +1,5 @@
 // Offline cache for the app's own files. Google sign-in and Drive requests always go to the network.
-const CACHE = 'wardrobe-v5';
+const CACHE = 'wardrobe-v6';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

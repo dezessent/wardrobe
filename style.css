@@ -176,6 +176,92 @@ select.inp{appearance:auto}
 @media(prefers-reduced-motion:no-preference){
   dialog[open]{animation:up .32s cubic-bezier(.2,.8,.2,1)}
   @keyframes up{from{transform:translateY(40px);opacity:.4}}
-  .look{animation:fade .4s ease both}@keyframes fade{from{opacity:0;transform:translateY(8px)}}
 }
 @media(prefers-reduced-motion:reduce){.shimmer,.load{animation:none}}
+
+/* ================= colour accents per section ================= */
+:root{--clay:#C8785A;--sage:#A3B59C;--sky:#AFC0D3;--sand:#E6D3B5;--rose:#E2B4AC;--t1:var(--sand);--t2:var(--clay);--hl:#A2583A;--shape-o:.75}
+:root[data-theme=dark]{--clay:#B9694C;--sage:#61775B;--sky:#56708E;--sand:#6E5C44;--rose:#8A5A54;--shape-o:.5}
+body[data-tab=stylist]{--t1:var(--sky);--t2:var(--rose);--hl:#45607F}
+body[data-tab=tryon]{--t1:var(--rose);--t2:var(--sage);--hl:#9A4F43}
+body[data-tab=saved]{--t1:var(--sage);--t2:var(--sky);--hl:#55704F}
+:root[data-theme=dark] body{--hl:#E2A386}
+:root[data-theme=dark] body[data-tab=stylist]{--hl:#A9C1DD}
+:root[data-theme=dark] body[data-tab=tryon]{--hl:#E8ADA2}
+:root[data-theme=dark] body[data-tab=saved]{--hl:#B5CBAE}
+.kick{color:var(--hl);transition:color .6s}
+.badge{background:var(--clay)}
+.mood{background:var(--sub);background:color-mix(in srgb,var(--t,var(--sub)) 42%,var(--sub))}
+.pill[aria-pressed=true]{transition:background-color .3s,color .3s}
+
+/* ================= decorative shapes: they rearrange on every section change ================= */
+.decor{position:absolute;inset:0 0 auto 0;height:360px;overflow:hidden;pointer-events:none;z-index:0}
+.top,main{position:relative;z-index:1}
+.dk{position:absolute;transition:transform 1s cubic-bezier(.65,0,.25,1)}
+.dk svg{display:block;width:100%;height:100%;overflow:visible}
+.dk path,.dk circle,.dk rect{transition:fill .8s,stroke .8s}
+.d1{top:-80px;right:-90px;width:270px;height:270px}
+.d1 path{fill:var(--t1);opacity:var(--shape-o)}
+.d2{top:34px;right:70px;width:118px;height:118px}
+.d2 circle{fill:none;stroke:var(--t2);stroke-width:1.4}
+.d3{top:128px;right:34px;width:14px;height:14px}
+.d3 circle{fill:var(--t2)}
+.d4{top:-30px;right:180px;width:54px;height:84px}
+.d4 rect{fill:none;stroke:var(--t1);stroke-width:1.4}
+body[data-tab=stylist] .d1{transform:translate(-50px,26px) rotate(80deg) scale(.86)}
+body[data-tab=stylist] .d2{transform:translate(52px,-26px) scale(.72)}
+body[data-tab=stylist] .d3{transform:translate(-160px,-70px)}
+body[data-tab=stylist] .d4{transform:translate(40px,70px) rotate(90deg)}
+body[data-tab=tryon] .d1{transform:translate(30px,-26px) rotate(-50deg) scale(1.08)}
+body[data-tab=tryon] .d2{transform:translate(-130px,8px) scale(1.18)}
+body[data-tab=tryon] .d3{transform:translate(-36px,-96px) scale(1.6)}
+body[data-tab=tryon] .d4{transform:translate(-70px,40px) scale(.8)}
+body[data-tab=saved] .d1{transform:translate(-14px,14px) rotate(160deg)}
+body[data-tab=saved] .d2{transform:translate(-34px,44px) scale(.86)}
+body[data-tab=saved] .d3{transform:translate(-210px,-10px)}
+body[data-tab=saved] .d4{transform:translate(110px,30px) rotate(-20deg)}
+
+/* dock: sliding indicator behind the active icon */
+.dock button{position:relative;z-index:1}
+.dock-ind{position:absolute;top:0;left:0;width:56px;height:32px;border-radius:999px;z-index:0;pointer-events:none;
+  background:var(--t1);opacity:.8;transition:transform .55s cubic-bezier(.3,1.35,.45,1),background-color .6s}
+.dock .fab svg{transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.dock .fab.open svg{transform:rotate(135deg)}
+
+/* lookbook: swipeable product-page style carousel with dot navigation */
+.book{display:grid;grid-auto-flow:column;grid-auto-columns:min(84%,420px);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;
+  margin:0 calc(-1 * var(--padx));padding:4px var(--padx) 6px;scroll-padding-inline:var(--padx);overscroll-behavior-x:contain}
+.book::-webkit-scrollbar{display:none}
+.book .look{scroll-snap-align:center;transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .55s;transform-origin:50% 40%}
+.book .look:not(.on){transform:scale(.93);opacity:.5}
+.bookbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+.counter{font-family:var(--serif);font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+.counter small{color:var(--mut);font-size:14px}
+.dots{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.dots button{position:relative;width:8px;height:8px;border-radius:999px;border:0;padding:0;background:var(--sub2);transition:width .45s cubic-bezier(.2,.8,.2,1),background-color .45s}
+.dots button::after{content:"";position:absolute;inset:-18px -4px}
+.dots button[aria-current=true]{width:28px;background:var(--hl)}
+
+@media(prefers-reduced-motion:no-preference){
+  .dk>svg{animation:float 16s ease-in-out infinite}
+  .d2>svg{animation-duration:21s;animation-direction:reverse}
+  .d4>svg{animation-duration:12s}
+  @keyframes float{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(-10px,12px) rotate(7deg)}}
+  .top h1{overflow:hidden;padding-bottom:.12em;margin-bottom:-.12em}
+  .top h1 .w{display:inline-block;animation:rise .75s cubic-bezier(.2,.8,.2,1) both}
+  section.anim>*{animation:fadeUp .6s cubic-bezier(.2,.8,.2,1) both}
+  section.anim>*:nth-child(2){animation-delay:.05s}section.anim>*:nth-child(3){animation-delay:.1s}
+  section.anim>*:nth-child(4){animation-delay:.15s}section.anim>*:nth-child(n+5){animation-delay:.2s}
+  section.anim .tile{animation:pop .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(min(var(--i,0),14) * 35ms + 80ms)}
+  .look.fresh .pc{animation:wipe .75s cubic-bezier(.65,0,.25,1) both;animation-delay:calc(var(--k,0) * 80ms)}
+  .look.fresh .why{animation:fadeUp .6s .35s cubic-bezier(.2,.8,.2,1) both}
+  #stImg.reveal{animation:iris 1.1s cubic-bezier(.65,0,.25,1) both}
+  .btn,.icon-btn,.tile,.pill,.ci,.act,.lock{transition:transform .2s cubic-bezier(.2,.8,.2,1),background-color .3s,color .3s,border-color .3s}
+  .btn:active,.icon-btn:active,.tile:active,.pill:active,.ci:active,.act:active,.lock:active{transform:scale(.95)}
+  @keyframes rise{from{transform:translateY(110%)}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(18px)}}
+  @keyframes pop{from{opacity:0;transform:translateY(16px) scale(.95)}}
+  @keyframes wipe{from{clip-path:inset(100% 0 0 0 round 12px)}to{clip-path:inset(0 0 0 0 round 12px)}}
+  @keyframes iris{from{clip-path:circle(0% at 50% 100%)}to{clip-path:circle(150% at 50% 100%)}}
+}
+@media(prefers-reduced-motion:reduce){.dock-ind,.book .look,.dk{transition:none}}
