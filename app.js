@@ -698,6 +698,6 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
     else if(S.settings.folderId)folderSync();
     else loadThumbs();
   }
-  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 })();
 }
