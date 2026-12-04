@@ -322,7 +322,7 @@ function shuffleLook(n){
 const OAI='https://api.openai.com/v1/';
 const aiKey=()=>ls.get('wd_ai_key')||'';
 const aiModel=()=>ls.get('wd_ai_model')||'gpt-5-mini';
-const imgModel=()=>ls.get('wd_ai_img')||'gpt-image-1';
+const imgModel=()=>ls.get('wd_ai_img')||'визначиться при першій примірці';
 const hasThumb=i=>!!i&&typeof i.thumb==='string'&&i.thumb.startsWith('data:image/');
 const genericName=n=>!n||/^\s*(img|dsc|pxl|photo|image|screenshot|whatsapp|річ|нова річ|\d)/i.test(n);
 async function oaiFetch(path,init,key){
@@ -337,6 +337,7 @@ function aiErrText(e){
   if(e.ai==='nokey')return 'Спершу додайте ключ OpenAI: кнопка профілю вгорі → «ШІ».';
   if(e.ai==='net')return 'Немає з’єднання з OpenAI. Перевірте інтернет.';
   if(e.ai==='bad')return 'ChatGPT повернув незрозумілу відповідь. Спробуйте ще раз.';
+  if(e.ai==='noimg')return 'Вашому ключу OpenAI не доступна жодна модель зображень. Найчастіше причина — непідтверджена організація: platform.openai.com → Settings → Organization → Verify. Після підтвердження спробуйте ще раз.';
   if(e.status===401)return 'OpenAI не прийняв ключ. Перевірте його в налаштуваннях ШІ.';
   if(e.status===429)return 'OpenAI відмовив: забагато запитів або на балансі API закінчились кошти. '+(e.message||'');
   if(e.status===403)return 'OpenAI не дає доступу до моделі. Для генерації зображень OpenAI вимагає верифікувати організацію: platform.openai.com → Settings → Organization → Verify. '+(e.message||'');
@@ -419,8 +420,21 @@ function pickModel(ids){
   const ok=ids.filter(id=>/^(gpt-\d|o\d)/.test(id)&&!/(audio|realtime|tts|transcribe|search|image|embed|instruct|codex|nano|oss|\d{4}-\d{2}-\d{2})/.test(id));
   const ver=id=>{const m=id.match(/^gpt-(\d+(?:\.\d+)?)/);return m?+m[1]:0};
   ok.sort((a,b)=>ver(b)-ver(a)||a.length-b.length||a.localeCompare(b));
-  const img=ids.filter(id=>/^gpt-image-[\d.]+$/.test(id)).sort((a,b)=>parseFloat(b.slice(10))-parseFloat(a.slice(10)));
-  return {list:ok,best:ok.find(id=>/^gpt-[\d.]+-mini$/.test(id))||ok.find(id=>/^gpt-[\d.]+$/.test(id))||ok[0]||'',img:img[0]||''};
+  return {list:ok,best:ok.find(id=>/^gpt-[\d.]+-mini$/.test(id))||ok.find(id=>/^gpt-[\d.]+$/.test(id))||ok[0]||'',img:pickImg(ids)};
+}
+/* image model: newest full gpt-image-N first, then chatgpt-image-latest, then the mini variants */
+function pickImg(ids){
+  const c=ids.filter(id=>/^(gpt|chatgpt)-image/.test(id)&&!/\d{4}-\d{2}-\d{2}/.test(id));
+  const ver=id=>{const m=id.match(/image-(\d+(?:\.\d+)?)/);return m?+m[1]:0};
+  const rank=id=>/mini/.test(id)?1:/^chatgpt/.test(id)?2:3;
+  c.sort((a,b)=>rank(b)-rank(a)||ver(b)-ver(a)||a.length-b.length);
+  return c[0]||'';
+}
+async function ensureImgModel(force){
+  if(!force&&ls.get('wd_ai_img'))return imgModel();
+  const j=await oai('models');const m=pickImg((j.data||[]).map(x=>x.id));
+  if(!m)throw {ai:'noimg'};
+  ls.set('wd_ai_img',m);return m;
 }
 function openAi(){$('#setDlg').open&&$('#setDlg').close();$('#aiKey').value=aiKey();$('#aiModel').value=ls.get('wd_ai_model')||'';$('#aiModel').placeholder='Виберу автоматично';msg('aiDlgMsg','');$('#aiDel').hidden=!aiKey();$('#aiDlg').showModal()}
 
@@ -441,11 +455,22 @@ async function tryOnRun(){
   ui.to.busy=true;msg('toMsg','');renderTryon();
   try{
     const withPic=items.filter(hasThumb).slice(0,8),noPic=items.filter(i=>!hasThumb(i));
-    const fd=new FormData();fd.append('model',imgModel());
-    fd.append('image[]',await toBlob(avatar),'person.jpg');
-    for(const [n,i] of withPic.entries())fd.append('image[]',await toBlob(i.thumb),`item${n+1}.jpg`);
-    fd.append('prompt',tryPrompt(withPic,noPic));fd.append('size','1024x1536');fd.append('quality','medium');fd.append('output_format','jpeg');
-    const j=await oaiFetch('images/edits',{method:'POST',body:fd});const d=j&&j.data&&j.data[0];
+    const send=async model=>{
+      const fd=new FormData();fd.append('model',model);
+      fd.append('image[]',await toBlob(avatar),'person.jpg');
+      for(const [n,i] of withPic.entries())fd.append('image[]',await toBlob(i.thumb),`item${n+1}.jpg`);
+      fd.append('prompt',tryPrompt(withPic,noPic));fd.append('size','1024x1536');fd.append('quality','medium');fd.append('output_format','jpeg');
+      return oaiFetch('images/edits',{method:'POST',body:fd});
+    };
+    let model=await ensureImgModel(),j;
+    try{j=await send(model)}
+    catch(e){
+      /* the saved model is gone or was never available: ask OpenAI which image models this key has, then retry once */
+      if(!(e.status===404||(e.status===400&&/model/i.test(e.message||''))))throw e;
+      const again=await ensureImgModel(true);if(again===model)throw e;
+      model=again;j=await send(model);
+    }
+    const d=j&&j.data&&j.data[0];
     const img=d&&d.b64_json?'data:image/jpeg;base64,'+d.b64_json:'';
     if(!img)throw {ai:'bad'};
     tryRes=img;ui.to.reveal=true;idbSet('tryon',{img,ids:items.map(i=>i.id)}).catch(()=>{});
