@@ -25,7 +25,9 @@ const IC={
  pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
  bookmark:'<path d="M6 3.5h12v17l-6-4-6 4z"/>',
- saved:'<path d="M6 3.5h12v17l-6-4-6 4z" fill="currentColor"/>'};
+ saved:'<path d="M6 3.5h12v17l-6-4-6 4z" fill="currentColor"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6L6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',
+ moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'};
 const ic=(n,sz)=>svg(IC[n],sz);
 for(const el of document.querySelectorAll('[data-ic]'))el.outerHTML=ic(el.dataset.ic);
 
@@ -561,6 +563,21 @@ function setTab(t){
   for(const s of Object.keys(TITLES))$('#'+s).hidden=s!==t;render();
 }
 
+/* ================= theme: light (milk) / dark (black) / system ================= */
+const darkMQ=matchMedia('(prefers-color-scheme: dark)');
+const themePref=()=>ls.get('wd_theme')||'light';
+function applyTheme(){
+  const t=themePref(),dark=t==='dark'||(t==='system'&&darkMQ.matches);
+  document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+  const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=dark?'#0E0E10':'#FAF9F6';
+  const b=$('#themeBtn');b.innerHTML=ic(dark?'sun':'moon');b.setAttribute('aria-label',dark?'Увімкнути світлу тему':'Увімкнути темну тему');
+  $('#themeSeg').innerHTML=[['light','Світла'],['dark','Темна'],['system','Як у системі']].map(([k,n])=>`<button type="button" data-theme-set="${k}" aria-pressed="${k===t}">${n}</button>`).join('');
+}
+function setTheme(t){ls.set('wd_theme',t);applyTheme()}
+darkMQ.addEventListener&&darkMQ.addEventListener('change',()=>{if(themePref()==='system')applyTheme()});
+$('#themeBtn').onclick=()=>setTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
+applyTheme();
+
 /* ================= item editor (bottom sheet) ================= */
 let eId=null,eNew=null,eDraft=null;
 function openEdit(id,preset,newId){
@@ -610,6 +627,7 @@ document.addEventListener('click',e=>{
   else if(d.form){eDraft.formality=+d.form;drawEdit()}
   else if(d.sty){const s=eDraft.styles;s.includes(d.sty)?s.splice(s.indexOf(d.sty),1):s.push(d.sty);drawEdit()}
   else if(d.esea){const s=eDraft.seasons;s.includes(d.esea)?s.splice(s.indexOf(d.esea),1):s.push(d.esea);drawEdit()}
+  else if(d.themeSet)setTheme(d.themeSet);
   else if(d.fid)chooseFolder(d.fid,d.fname);
   else if(d.login)signIn('');
 });

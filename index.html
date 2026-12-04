@@ -15,11 +15,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script>/* apply the saved theme before first paint, so there is no white flash */
+(function(){try{var t=localStorage.getItem('wd_theme')||'light';var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
+document.documentElement.setAttribute('data-theme',d?'dark':'light');document.querySelector('meta[name=theme-color]').content=d?'#0E0E10':'#FAF9F6'}catch(e){}})();</script>
 </head>
 <body>
 <header class="top">
   <div><p class="kick" id="sub">Гардероб</p><h1 id="title">Гардероб</h1></div>
-  <button class="icon-btn" id="setBtn" type="button" aria-label="Налаштування: акаунт Google, папка Drive, ШІ"><i data-ic="user"></i></button>
+  <div class="row" style="flex-wrap:nowrap"><button class="icon-btn" id="themeBtn" type="button" aria-label="Перемкнути тему"></button><button class="icon-btn" id="setBtn" type="button" aria-label="Налаштування: тема, акаунт Google, папка Drive, ШІ"><i data-ic="user"></i></button></div>
 </header>
 
 <main>
@@ -120,6 +123,10 @@
 <dialog id="setDlg" aria-labelledby="setH"><div class="dlg">
   <h2 id="setH">Налаштування</h2>
   <div class="group" style="border-top:0;margin-top:0;padding-top:0">
+    <div class="lab" style="margin-top:0">Тема</div>
+    <div class="seg" id="themeSeg" aria-label="Тема"></div>
+  </div>
+  <div class="group">
     <div class="lab" style="margin-top:0">Акаунт Google</div>
     <p id="acctInfo"></p>
     <div class="row"><button class="btn" id="signInBtn" type="button">Увійти з Google</button><button class="btn ghost" id="switchAcct" type="button">Інший акаунт</button><button class="btn danger" id="signOut" type="button">Вийти</button></div>
