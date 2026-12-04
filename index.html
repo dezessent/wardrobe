@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Мій гардероб</title>
+<meta name="theme-color" content="#5b1e2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Гардероб">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band">
+  <div class="top">
+    <h1>Мій гардероб</h1>
+    <button class="acct" id="acct" type="button">Увійти з Google</button>
+  </div>
+  <p id="sub">Підбір образів з ваших речей</p>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="looks" aria-selected="true">Образи</button>
+    <button role="tab" data-tab="ward" aria-selected="false">Гардероб</button>
+    <button role="tab" data-tab="saved" aria-selected="false">Збережені</button>
+  </nav>
+</header>
+<main>
+  <div id="topMsg"></div>
+  <section id="looks">
+    <div class="lab">Куди йдете?</div>
+    <div class="row" id="evs"></div>
+    <div class="lab">Сезон</div>
+    <div class="seg" id="seas" style="max-width:420px"></div>
+    <div id="lookMsg"></div>
+    <div class="outfits" id="outs"></div>
+    <div class="row" style="margin-top:18px"><button class="btn ghost" id="more" hidden>Ще варіанти</button></div>
+  </section>
+  <section id="ward" hidden>
+    <div class="add">
+      <label class="btn big"><input type="file" accept="image/*" capture="environment" id="cam" hidden>Сфотографувати річ</label>
+      <label class="btn ghost big"><input type="file" accept="image/*" multiple id="gal" hidden>З галереї</label>
+      <button class="btn ghost big" id="addNo" type="button">Без фото</button>
+    </div>
+    <div class="drive">
+      <div class="row" style="justify-content:space-between">
+        <div><b>Папка Google Drive</b><div class="note" id="drv">Не вибрана</div></div>
+        <div class="row"><button class="btn ghost" id="pick" type="button">Вибрати папку</button><button class="btn" id="sync" type="button">Оновити з папки</button></div>
+      </div>
+    </div>
+    <div id="wardMsg"></div>
+    <div class="row" id="cats" style="margin-top:16px"></div>
+    <div class="grid" id="items"></div>
+  </section>
+  <section id="saved" hidden><div class="outfits" id="savedList"></div></section>
+</main>
+
+<dialog id="edit"><form class="dlg" method="dialog">
+  <h2 id="eTitle">Річ</h2>
+  <div class="row" style="align-items:flex-start;gap:14px;flex-wrap:nowrap">
+    <div style="display:flex;flex-direction:column;gap:6px;flex:none"><div class="prev" id="ePrev"></div>
+      <label class="btn ghost small"><input type="file" accept="image/*" id="ePhoto" hidden>Змінити фото</label></div>
+    <div style="flex:1"><div class="lab" style="margin-top:0">Назва</div><input class="inp" id="eName" maxlength="60"></div>
+  </div>
+  <div class="lab">Тип речі</div>
+  <select class="inp" id="eType"></select>
+  <div class="lab">Колір</div><div class="sws" id="eCol"></div>
+  <div class="lab">Формальність: 1 спорт, 5 костюм</div><div class="seg" id="eForm"></div>
+  <div class="lab">Стилі</div><div class="row" id="eSty"></div>
+  <div class="lab">Сезони</div><div class="row" id="eSea"></div>
+  <div class="foot"><button type="button" class="btn danger" id="eDel">Видалити</button>
+    <div class="row"><button type="button" class="btn ghost" id="eCancel">Скасувати</button><button type="button" class="btn" id="eSave">Зберегти</button></div></div>
+</form></dialog>
+
+<dialog id="fold"><div class="dlg">
+  <h2>Папка з фото одягу</h2>
+  <p class="note" style="margin:0">Застосунок лише читає фото з вибраної папки і нічого в ній не змінює.</p>
+  <div class="lab">Посилання на папку або частина назви</div>
+  <div class="row" style="flex-wrap:nowrap"><input class="inp" id="fq" placeholder="https://drive.google.com/drive/folders/…"><button class="btn" id="fgo" type="button">Знайти</button></div>
+  <div class="lab">Або оберіть зі списку</div>
+  <div id="fres" class="flist"></div>
+  <div class="foot"><span></span><button class="btn ghost" id="fclose" type="button">Закрити</button></div>
+</div></dialog>
+
+<dialog id="acctDlg"><div class="dlg">
+  <h2>Акаунт Google</h2>
+  <p id="acctInfo" style="margin:0"></p>
+  <p class="note" style="margin:0">Гардероб зберігається на цьому пристрої і в прихованій службовій папці вашого Google Drive, тож він однаковий на телефоні й комп'ютері.</p>
+  <div class="foot"><button class="btn danger" id="signOut" type="button">Вийти</button>
+    <div class="row"><button class="btn ghost" id="switchAcct" type="button">Інший акаунт</button><button class="btn" id="acctClose" type="button">Готово</button></div></div>
+</div></dialog>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
