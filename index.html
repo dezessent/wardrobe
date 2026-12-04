@@ -4,75 +4,107 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Мій гардероб</title>
-<meta name="theme-color" content="#5b1e2a">
+<meta name="theme-color" content="#FAF9F6">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Гардероб">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="band">
-  <div class="top">
-    <h1>Мій гардероб</h1>
-    <div class="row" style="flex-wrap:nowrap"><button class="acct" id="aiBtn" type="button">ШІ</button><button class="acct" id="acct" type="button">Увійти з Google</button></div>
-  </div>
-  <p id="sub">Підбір образів з ваших речей</p>
-  <nav class="tabs" role="tablist">
-    <button role="tab" data-tab="looks" aria-selected="true">Образи</button>
-    <button role="tab" data-tab="ward" aria-selected="false">Гардероб</button>
-    <button role="tab" data-tab="saved" aria-selected="false">Збережені</button>
-  </nav>
+<header class="top">
+  <div><p class="kick" id="sub">Гардероб</p><h1 id="title">Гардероб</h1></div>
+  <button class="icon-btn" id="setBtn" type="button" aria-label="Налаштування: акаунт Google, папка Drive, ШІ"><i data-ic="user"></i></button>
 </header>
+
 <main>
   <div id="topMsg"></div>
-  <section id="looks">
-    <div class="drive" style="margin-top:0">
-      <b>ШІ-стиліст (ChatGPT)</b>
-      <textarea class="inp" id="aiQ" rows="2" maxlength="400" placeholder="Напр.: побачення в ресторані, +8, хочу щось не нудне" style="margin:8px 0"></textarea>
-      <div class="row"><button class="btn" id="aiGo" type="button">Підібрати з ШІ</button><span class="note" id="aiHint"></span></div>
-    </div>
-    <div id="aiMsg"></div>
-    <div class="outfits" id="aiOuts"></div>
-    <div class="lab">Швидкий підбір за правилами: куди йдете?</div>
-    <div class="row" id="evs"></div>
-    <div class="lab">Сезон</div>
-    <div class="seg" id="seas" style="max-width:420px"></div>
-    <div id="lookMsg"></div>
-    <div class="outfits" id="outs"></div>
-    <div class="row" style="margin-top:18px"><button class="btn ghost" id="more" hidden>Ще варіанти</button></div>
-  </section>
-  <section id="ward" hidden>
-    <div class="add">
-      <label class="btn big"><input type="file" accept="image/*" capture="environment" id="cam" hidden>Сфотографувати річ</label>
-      <label class="btn ghost big"><input type="file" accept="image/*" multiple id="gal" hidden>З галереї</label>
-      <button class="btn ghost big" id="addNo" type="button">Без фото</button>
-    </div>
-    <div class="drive">
-      <div class="row" style="justify-content:space-between">
-        <div><b>Папка Google Drive</b><div class="note" id="drv">Не вибрана</div></div>
-        <div class="row"><button class="btn ghost" id="pick" type="button">Вибрати папку</button><button class="btn" id="sync" type="button">Оновити з папки</button></div>
-      </div>
-    </div>
-    <div class="row" id="aiTagRow" style="margin-top:12px" hidden><button class="btn ghost" id="aiTagAll" type="button">Розпізнати речі без тегів (ШІ)</button></div>
+
+  <section id="ward">
+    <div class="pills" id="cats" aria-label="Фільтр за категорією"></div>
+    <div class="banner" id="aiTagRow" hidden><span id="aiTagTxt"></span><button class="btn sm" id="aiTagAll" type="button">Розпізнати з ШІ</button></div>
     <div id="wardMsg"></div>
-    <div class="row" id="cats" style="margin-top:16px"></div>
-    <div class="grid" id="items"></div>
+    <div class="closet" id="items"></div>
   </section>
-  <section id="saved" hidden><div class="outfits" id="savedList"></div></section>
+
+  <section id="stylist" hidden>
+    <div class="pills" id="scn" aria-label="Сценарій"></div>
+    <div class="seg" id="seas" aria-label="Сезон"></div>
+    <form class="ask" id="askForm">
+      <input class="inp" id="aiQ" maxlength="400" enterkeyhint="send" autocomplete="off" placeholder="Свій запит: «ресторан, +8, щось не нудне»" aria-label="Свій запит стилісту">
+      <button class="icon-btn" id="aiGo" type="submit" aria-label="Підібрати образ"><i data-ic="arrow"></i></button>
+    </form>
+    <p class="note" id="aiHint"></p>
+    <div id="lookMsg"></div>
+    <div class="looks" id="outs"></div>
+    <div class="center"><button class="btn ghost" id="more" type="button" hidden>Ще варіанти</button></div>
+  </section>
+
+  <section id="tryon" class="to-wrap" hidden>
+    <div class="stage" id="stage">
+      <img id="stImg" alt="Ваше фото для примірки" hidden>
+      <div class="ph" id="stPh">
+        <h2>Ваше фото</h2>
+        <p>На весь зріст або до колін, рівне світло, однотонний фон. Фото зберігається лише на цьому пристрої.</p>
+        <div class="row" style="justify-content:center">
+          <label class="btn" for="avCam"><i data-ic="camera"></i>Зробити фото</label>
+          <label class="btn ghost" for="avGal"><i data-ic="image"></i>З галереї</label>
+        </div>
+      </div>
+      <div class="tools" id="stTools" hidden>
+        <button class="tool" id="stReset" type="button" hidden>Без примірки</button>
+        <label class="tool" for="avGal">Змінити фото</label>
+      </div>
+      <span class="chipl" id="stHint" hidden>Утримуйте, щоб побачити оригінал</span>
+      <div class="load" id="stLoad" hidden><span class="chipl" style="position:static">Приміряю… це займає до хвилини</span></div>
+    </div>
+    <input type="file" accept="image/*" capture="user" id="avCam" hidden>
+    <input type="file" accept="image/*" id="avGal" hidden>
+    <div class="pills" id="toSeg" aria-label="Що приміряти"></div>
+    <div class="car" id="toCar"></div>
+    <p class="note" id="toSel"></p>
+    <div id="toMsg"></div>
+    <button class="btn block trybar" id="toGo" type="button">Приміряти</button>
+  </section>
+
+  <section id="saved" hidden><div class="looks" id="savedList"></div></section>
 </main>
 
-<dialog id="edit"><form class="dlg" method="dialog">
+<nav class="dock" aria-label="Розділи">
+  <button type="button" data-tab="ward"><i data-ic="hanger"></i>Гардероб</button>
+  <button type="button" data-tab="stylist"><i data-ic="spark"></i>Стиліст</button>
+  <button type="button" class="fab" id="addBtn" aria-label="Додати річ"><i data-ic="plus"></i></button>
+  <button type="button" data-tab="tryon"><i data-ic="mirror"></i>Примірочна</button>
+  <button type="button" data-tab="saved"><i data-ic="book"></i>Лукбук</button>
+</nav>
+
+<dialog id="addDlg" aria-labelledby="addH"><div class="dlg">
+  <h2 id="addH">Додати річ</h2>
+  <div class="addgrid">
+    <label class="act main"><input type="file" accept="image/*" capture="environment" id="cam" hidden><i data-ic="camera"></i>Сфотографувати</label>
+    <label class="act"><input type="file" accept="image/*" multiple id="gal" hidden><i data-ic="image"></i>З галереї</label>
+    <button class="act" id="addDrive" type="button"><i data-ic="drive"></i><span id="addDriveTxt">З Google Drive</span></button>
+    <button class="act" id="addNo" type="button"><i data-ic="pen"></i>Без фото</button>
+  </div>
+  <div class="foot"><span></span><button class="btn ghost" id="addClose" type="button">Закрити</button></div>
+</div></dialog>
+
+<dialog id="edit" aria-labelledby="eTitle"><form class="dlg" method="dialog">
   <h2 id="eTitle">Річ</h2>
-  <div class="row" style="align-items:flex-start;gap:14px;flex-wrap:nowrap">
-    <div style="display:flex;flex-direction:column;gap:6px;flex:none"><div class="prev" id="ePrev"></div>
-      <label class="btn ghost small"><input type="file" accept="image/*" id="ePhoto" hidden>Змінити фото</label>
-      <button type="button" class="btn ghost small" id="eAi">Теги з ШІ</button></div>
-    <div style="flex:1"><div class="lab" style="margin-top:0">Назва</div><input class="inp" id="eName" maxlength="60"></div>
+  <div class="ed-top">
+    <div style="display:flex;flex-direction:column;gap:8px;flex:none">
+      <div class="prev" id="ePrev"></div>
+      <label class="btn ghost sm"><input type="file" accept="image/*" id="ePhoto" hidden>Змінити фото</label>
+    </div>
+    <div style="flex:1">
+      <div class="lab" style="margin-top:0">Назва</div><input class="inp" id="eName" maxlength="60">
+      <button type="button" class="btn ghost sm" id="eAi" style="margin-top:10px;width:100%"><i data-ic="spark"></i>Теги з ШІ</button>
+    </div>
   </div>
   <div id="eMsg"></div>
   <div class="lab">Тип речі</div>
@@ -85,8 +117,29 @@
     <div class="row"><button type="button" class="btn ghost" id="eCancel">Скасувати</button><button type="button" class="btn" id="eSave">Зберегти</button></div></div>
 </form></dialog>
 
-<dialog id="fold"><div class="dlg">
-  <h2>Папка з фото одягу</h2>
+<dialog id="setDlg" aria-labelledby="setH"><div class="dlg">
+  <h2 id="setH">Налаштування</h2>
+  <div class="group" style="border-top:0;margin-top:0;padding-top:0">
+    <div class="lab" style="margin-top:0">Акаунт Google</div>
+    <p id="acctInfo"></p>
+    <div class="row"><button class="btn" id="signInBtn" type="button">Увійти з Google</button><button class="btn ghost" id="switchAcct" type="button">Інший акаунт</button><button class="btn danger" id="signOut" type="button">Вийти</button></div>
+    <p class="note">Гардероб зберігається на цьому пристрої і в прихованій службовій папці вашого Google Drive, тож він однаковий на телефоні й комп'ютері.</p>
+  </div>
+  <div class="group">
+    <div class="lab" style="margin-top:0">Папка Google Drive з фото</div>
+    <p id="drv"></p>
+    <div class="row"><button class="btn ghost" id="pick" type="button">Вибрати папку</button><button class="btn ghost" id="sync" type="button">Оновити з папки</button></div>
+  </div>
+  <div class="group">
+    <div class="lab" style="margin-top:0">ШІ · ChatGPT</div>
+    <p id="aiState"></p>
+    <button class="btn ghost" id="aiOpen" type="button">Налаштувати ключ OpenAI</button>
+  </div>
+  <div class="foot"><span></span><button class="btn" id="setClose" type="button">Готово</button></div>
+</div></dialog>
+
+<dialog id="fold" aria-labelledby="foldH"><div class="dlg">
+  <h2 id="foldH">Папка з фото одягу</h2>
   <p class="note" style="margin:0">Застосунок лише читає фото з вибраної папки і нічого в ній не змінює.</p>
   <div class="lab">Посилання на папку або частина назви</div>
   <div class="row" style="flex-wrap:nowrap"><input class="inp" id="fq" placeholder="https://drive.google.com/drive/folders/…"><button class="btn" id="fgo" type="button">Знайти</button></div>
@@ -95,20 +148,12 @@
   <div class="foot"><span></span><button class="btn ghost" id="fclose" type="button">Закрити</button></div>
 </div></dialog>
 
-<dialog id="acctDlg"><div class="dlg">
-  <h2>Акаунт Google</h2>
-  <p id="acctInfo" style="margin:0"></p>
-  <p class="note" style="margin:0">Гардероб зберігається на цьому пристрої і в прихованій службовій папці вашого Google Drive, тож він однаковий на телефоні й комп'ютері.</p>
-  <div class="foot"><button class="btn danger" id="signOut" type="button">Вийти</button>
-    <div class="row"><button class="btn ghost" id="switchAcct" type="button">Інший акаунт</button><button class="btn" id="acctClose" type="button">Готово</button></div></div>
-</div></dialog>
-
-<dialog id="aiDlg"><div class="dlg">
-  <h2>ШІ: ChatGPT</h2>
-  <p class="note" style="margin:0">Потрібен API-ключ OpenAI з platform.openai.com. Підписка ChatGPT Plus його не включає: API оплачується окремо, за запити. Ключ зберігається лише на цьому пристрої. Фото речей і список гардероба надсилаються в OpenAI тільки для функцій ШІ.</p>
+<dialog id="aiDlg" aria-labelledby="aiH"><div class="dlg">
+  <h2 id="aiH">ШІ: ChatGPT</h2>
+  <p class="note" style="margin:0">Потрібен API-ключ OpenAI з platform.openai.com. Підписка ChatGPT Plus його не включає: API оплачується окремо, за запити. Ключ зберігається лише на цьому пристрої. Фото речей, ваше фото для примірки і список гардероба надсилаються в OpenAI тільки для функцій ШІ.</p>
   <div class="lab">API-ключ</div>
   <input class="inp" id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…">
-  <div class="lab">Модель</div>
+  <div class="lab">Модель для тексту</div>
   <input class="inp" id="aiModel" list="aiModels" autocomplete="off" spellcheck="false"><datalist id="aiModels"></datalist>
   <div id="aiDlgMsg"></div>
   <div class="foot"><button class="btn danger" id="aiDel" type="button">Видалити ключ</button>

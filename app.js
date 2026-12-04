@@ -7,8 +7,31 @@ const BASE=location.origin+location.pathname.replace(/index\.html$/,'');
 const SCOPES='https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata';
 const DRIVE='https://www.googleapis.com/drive/v3/';
 
+/* ================= icons ================= */
+const svg=(p,sz=22)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const IC={
+ hanger:'<path d="M10 5.5a2 2 0 1 1 2 2v1.8l8.6 6.2a1 1 0 0 1-.6 1.8H4a1 1 0 0 1-.6-1.8L12 9.3"/>',
+ spark:'<path d="M11 3l1.9 4.9L17.8 10l-4.9 1.9L11 17l-1.9-5.1L4.2 10l4.9-2.1z"/><path d="M18.5 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+ mirror:'<circle cx="12" cy="7" r="3.2"/><path d="M5 21c.8-4.2 3.6-6.5 7-6.5s6.2 2.3 7 6.5"/>',
+ book:'<path d="M6 3.5h12v17l-6-4-6 4z"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ unlock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.8"/>',
+ shuffle:'<path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8C14.3 15 15.5 16 17.5 16H21M3 16h3.5c1.4 0 2.4-.5 3.2-1.3M14 8.3c.8-.8 1.9-1.3 3.5-1.3H21M18 4l3 3-3 3M18 13l3 3-3 3"/>',
+ user:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.4c1.3-1.9 3.2-2.9 5.4-2.9s4.1 1 5.4 2.9"/>',
+ camera:'<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+ image:'<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>',
+ drive:'<path d="M8.5 4h7l5 8.5-3.5 6h-10L3.5 12.5z"/><path d="M8.5 4l5 8.5h7M3.5 12.5h10l-3.5 6"/>',
+ pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+ arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+ bookmark:'<path d="M6 3.5h12v17l-6-4-6 4z"/>',
+ saved:'<path d="M6 3.5h12v17l-6-4-6 4z" fill="currentColor"/>'};
+const ic=(n,sz)=>svg(IC[n],sz);
+for(const el of document.querySelectorAll('[data-ic]'))el.outerHTML=ic(el.dataset.ic);
+
 /* ================= catalog ================= */
 const CATS={outer:'Верхній одяг',top:'Верх',bottom:'Низ',shoes:'Взуття',acc:'Аксесуари'};
+const ORDER=['outer','top','bottom','shoes','acc'];
 const STY={casual:'Кежуал',smart:'Смарт-кежуал',classic:'Класика',evening:'Вечірній',sport:'Спорт'};
 const SEA={winter:'Зима',demi:'Весна/осінь',summer:'Літо'};
 const COL=[['black','Чорний','#1a1a1a',1],['white','Білий','#f4f4f2',1],['grey','Сірий','#8a8d91',1],['navy','Темно-синій','#1f2c4c',1],['lightblue','Блакитний','#a9c6e8',1],['denim','Денім','#4a6a94',1],['beige','Бежевий','#d8c3a0',1],['khaki','Хакі','#a89f6a',1],['brown','Коричневий','#6b4226',1],['olive','Оливковий','#6b6b3a',1],['burgundy','Бордовий','#6d1f2b',0],['red','Червоний','#c0302b',0],['green','Зелений','#2f6b45',0],['blue','Синій','#2e62c9',0],['yellow','Жовтий','#e3b52b',0],['orange','Помаранчевий','#e0742a',0],['pink','Рожевий','#e7a1b0',0],['purple','Фіолетовий','#6a4b8c',0],['pattern','Візерунок','repeating-linear-gradient(45deg,#888 0 6px,#ddd 6px 12px)',0]];
@@ -33,11 +56,29 @@ const EVS={
  date:{n:'Побачення',f:[3,4],s:['smart','evening','casual']},dinner:{n:'Ресторан',f:[3,4],s:['smart','evening','classic']},
  party:{n:'Вечірка',f:[2,4],s:['evening','smart','casual']},wedding:{n:'Весілля / урочистість',f:[4,5],s:['classic','evening'],outer:1},
  walk:{n:'Прогулянка',f:[1,3],s:['casual','smart']},travel:{n:'Подорож',f:[1,3],s:['casual','sport']},sport:{n:'Спорт',f:[1,2],s:['sport']}};
+/* stylist quick scenarios: ev = rule profile; p = wording sent to the AI */
+const SCN=[
+ {id:'office',n:'Офіс',ev:'office'},
+ {id:'casual',n:'Casual на щодень',ev:'walk',p:'casual на щодень, місто'},
+ {id:'date',n:'Побачення',ev:'date'},
+ {id:'cold',n:'Прохолодна погода',ev:'walk',outer:1,p:'прохолодна погода, близько +5, вітер'},
+ {id:'dinner',n:'Ресторан',ev:'dinner'},
+ {id:'business',n:'Ділова зустріч',ev:'business'},
+ {id:'party',n:'Вечірка',ev:'party'},
+ {id:'wedding',n:'Урочистість',ev:'wedding',p:'весілля або урочиста подія'},
+ {id:'travel',n:'Подорож',ev:'travel'},
+ {id:'sport',n:'Спорт',ev:'sport'}];
+const ANY_EV={n:'Свій запит',f:[1,5],s:Object.keys(STY)};
+const evFor=s=>s?{...EVS[s.ev],...(s.outer?{outer:1}:{})}:ANY_EV;
+const ROMAN=['I','II','III','IV'];
 
 /* ================= state & local storage ================= */
 const m=new Date().getMonth();
 let S={items:{},outfits:{},settings:{}};
-const ui={tab:'looks',ev:'office',season:m<2||m===11?'winter':m<5||m>7?'demi':'summer',catF:'all',shown:[],used:new Set(),cur:[],ai:null};
+const ui={tab:'ward',season:m<2||m===11?'winter':m<5||m>7?'demi':'summer',catF:'all',
+  scn:null,q:'',looks:[],more:false,busy:false,shown:[],used:new Set(),
+  to:{seg:'looks',sel:{},busy:false}};
+let avatar=null,tryRes=null;
 const live=o=>Object.entries(o).filter(([,v])=>v&&!v.del);
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 let idbP=null;
@@ -156,7 +197,7 @@ async function findFolder(){
     chooseFolder(f.id,f.name)}
   catch(e){$('#fres').innerHTML=`<div class="alert warn">${esc(errText(e))}</div>`}
 }
-function chooseFolder(id,name){change('settings',null,{...S.settings,folderId:id,folderName:name});$('#fold').close();folderSync()}
+function chooseFolder(id,name){change('settings',null,{...S.settings,folderId:id,folderName:name});$('#fold').close();setTab('ward');folderSync()}
 let fsync=false;
 async function folderSync(){
   if(fsync||!S.settings.folderId)return;
@@ -175,7 +216,7 @@ async function folderSync(){
     S.settings={...S.settings,synced:now,u:now};persist();scheduleUpload();
     msg('wardMsg',added?`Нових фото: ${added}. Завантажую їх…`:`Нових фото немає. Усього в папці: ${files.length}.`);
     render();await loadThumbs();
-    if(added)msg('wardMsg',`Додано речей: ${added}. Відкрийте ті, що з позначкою «Без тегів», і вкажіть тип та колір.`);
+    if(added)msg('wardMsg',`Додано речей: ${added}. Речі з помаранчевою позначкою ще без тегів.`);
   }catch(e){msg('wardMsg',errText(e),true)}
   fsync=false;render();
 }
@@ -192,16 +233,16 @@ async function loadThumbs(){
 }
 
 /* ================= photos from camera / gallery ================= */
-function shrink(src){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,380/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.75))};im.onerror=()=>no(new Error('decode'));im.src=src})}
+function shrink(src,max=380,q=.75){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',q))};im.onerror=()=>no(new Error('decode'));im.src=src})}
 async function addPhotos(files){
-  files=[...files];if(!files.length)return;msg('wardMsg',`Обробляю фото: ${files.length}…`);let ok=0,single=null;
+  files=[...files];if(!files.length)return;setTab('ward');msg('wardMsg',`Обробляю фото: ${files.length}…`);let ok=0,single=null;
   for(const f of files){const url=URL.createObjectURL(f);
     try{const t=await shrink(url);const it={name:'Річ '+(live(S.items).length+ok+1),thumb:t,added:Date.now()+ok,seasons:['winter','demi','summer'],styles:[]};const id='p_'+Date.now().toString(36)+ok;
       if(files.length===1)single={id,it};else S.items[id]={...it,u:Date.now()};ok++}
     catch(e){}finally{URL.revokeObjectURL(url)}}
   if(single){msg('wardMsg','');openEdit(null,single.it,single.id);if(aiKey())editAi();return}
   persist();scheduleUpload();ui.catF='none';
-  msg('wardMsg',ok?`Додано речей: ${ok}. Відкрийте кожну з позначкою «Без тегів» і вкажіть тип та колір.`:'Не вдалося відкрити фото. Спробуйте JPEG або PNG.',!ok);render();
+  msg('wardMsg',ok?`Додано речей: ${ok}. Розпізнайте їх з ШІ або відкрийте кожну й вкажіть тип та колір.`:'Не вдалося відкрити фото. Спробуйте JPEG або PNG.',!ok);render();
 }
 function guess(name){const n=name.toLowerCase();for(const [k,t] of Object.entries(TYPES))if(t[4].split(' ').some(w=>n.includes(w)))return k;return ''}
 function guessColor(name){const n=name.toLowerCase();const map={black:'black чорн',white:'white біл',grey:'grey gray сір',navy:'navy темно-син',lightblue:'light blue блакит',denim:'denim',beige:'beige беж',khaki:'khaki хакі',brown:'brown коричн',olive:'olive олив',burgundy:'burgundy бордо',red:'red червон',green:'green зелен',blue:'blue син',yellow:'yellow жовт',orange:'orange помаранч',pink:'pink рожев',purple:'purple фіолет'};for(const [k,w] of Object.entries(map))if(w.split(' ').some(x=>n.includes(x)))return k;return ''}
@@ -230,10 +271,10 @@ function scoreCombo(list,ev){
   if(by.top&&by.bottom&&dark.includes(by.top.color)!==dark.includes(by.bottom.color)){sc+=1;why.push('Контраст світлого і темного')}
   return {sc,pen,why};
 }
-function generate(){
-  const ev=EVS[ui.ev];const pool=live(S.items).map(([id,i])=>({...i,id})).filter(i=>tagged(i)&&inSeason(i,ui.season));
+function generate(ev,opt={}){
+  const pool=live(S.items).map(([id,i])=>({...i,id})).filter(i=>tagged(i)&&inSeason(i,ui.season));
   const by={};for(const c in CATS)by[c]=pool.filter(i=>i.cat===c).sort((a,b)=>itemFit(b,ev).sc-itemFit(a,ev).sc).slice(0,10);
-  const needOuter=ui.season==='winter';if(needOuter)by.outer=by.outer.filter(i=>i.type!=='blazer');
+  const needOuter=ui.season==='winter'||!!opt.outer;if(needOuter)by.outer=by.outer.filter(i=>i.type!=='blazer');
   const miss=['top','bottom','shoes'].filter(c=>!by[c].length);if(needOuter&&!by.outer.length)miss.push('outer');
   if(miss.length)return {miss};
   const outers=needOuter?by.outer:[null,...by.outer.slice(0,6)];const res=[];
@@ -249,27 +290,55 @@ function generate(){
   for(const p of pick){let best=null,bs=0;for(const a of by.acc){const f=itemFit(a,ev);const c=scoreCombo([...p.list,a],ev);const g=f.sc+(c.sc-p.sc);if(f.sc>=1&&g>bs){bs=g;best=a}}if(best)p.list.push(best)}
   return {pick,total:res.length};
 }
+const curScn=()=>SCN.find(x=>x.id===ui.scn)||null;
+function rulesLooks(){
+  const s=curScn()||SCN[1];const ev=evFor(s);const g=generate(ev,{outer:s.outer});
+  if(g.miss){ui.looks=[];ui.more=false;msg('lookMsg',`Щоб зібрати образ, бракує речей з тегами: ${g.miss.map(c=>CATS[c].toLowerCase()).join(', ')}${g.miss.includes('outer')?' (у холод потрібен теплий верхній одяг)':''}. Відкрийте річ у «Гардеробі» і вкажіть тип та колір.`,true);renderStylist();return}
+  if(!g.pick.length){ui.looks=[];ui.more=false;msg('lookMsg','Ви переглянули всі комбінації. Змініть сценарій або сезон.');renderStylist();return}
+  msg('lookMsg','');
+  ui.looks=g.pick.map((p,k)=>({title:'Образ '+ROMAN[k],kick:s.n,why:p.why,list:p.list,pen:p.pen,src:'rules',locked:[],ev,key:p.key}));
+  ui.more=g.total>ui.shown.length+g.pick.length;renderStylist();
+}
+/* Lock & Shuffle: replace every unlocked piece with the best-matching other piece of the same category */
+function shuffleLook(n){
+  const L=ui.looks[n];if(!L)return;const ev=L.ev||ANY_EV;const lock=new Set(L.locked);
+  const free=L.list.map((it,k)=>k).filter(k=>!lock.has(L.list[k].id));
+  if(!free.length){msg('lookMsg','Усі речі зафіксовані. Зніміть замок з тих, що хочете замінити.');return}
+  const pool=live(S.items).map(([id,i])=>({...i,id})).filter(i=>tagged(i)&&inSeason(i,ui.season));
+  const list=[...L.list];let changed=0;
+  for(const k of free){const cur=list[k];
+    const cands=pool.filter(p=>p.cat===cur.cat&&!list.some(x=>x.id===p.id)&&!(p.cat==='outer'&&ui.season==='winter'&&p.type==='blazer'));
+    let best=null,bs=-1e9;for(const c of cands){const nl=list.map((x,j)=>j===k?c:x);const sc=scoreCombo(nl,ev).sc+Math.random()*4;if(sc>bs){bs=sc;best=c}}
+    if(best){list[k]=best;changed++}}
+  if(!changed){msg('lookMsg','У гардеробі немає інших речей цих категорій для заміни.',true);return}
+  const r=scoreCombo(list,ev);msg('lookMsg','');
+  ui.looks[n]={...L,list,why:r.why,pen:r.pen,src:'mix',key:list.map(i=>i.id).join('|'),saved:false};
+  renderStylist();
+}
 
 /* ================= AI: OpenAI (ChatGPT) API, key kept on this device only ================= */
 const OAI='https://api.openai.com/v1/';
 const aiKey=()=>ls.get('wd_ai_key')||'';
 const aiModel=()=>ls.get('wd_ai_model')||'gpt-5-mini';
-const hasThumb=i=>typeof i.thumb==='string'&&i.thumb.startsWith('data:image/');
+const imgModel=()=>ls.get('wd_ai_img')||'gpt-image-1';
+const hasThumb=i=>!!i&&typeof i.thumb==='string'&&i.thumb.startsWith('data:image/');
 const genericName=n=>!n||/^\s*(img|dsc|pxl|photo|image|screenshot|whatsapp|річ|нова річ|\d)/i.test(n);
-async function oai(path,body,key){
+async function oaiFetch(path,init,key){
   key=key||aiKey();if(!key)throw {ai:'nokey'};
-  let r;try{r=await fetch(OAI+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})}catch(e){throw {ai:'net'}}
+  let r;try{r=await fetch(OAI+path,{...init,headers:{...(init.headers||{}),Authorization:'Bearer '+key}})}catch(e){throw {ai:'net'}}
   if(!r.ok){let m='';try{m=(await r.json()).error.message||''}catch(e){}throw {ai:'http',status:r.status,message:m}}
   return r.json();
 }
+const oai=(path,body,key)=>oaiFetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{method:'GET'},key);
 function aiErrText(e){
   if(!e||!e.ai)return 'Помилка ШІ.';
-  if(e.ai==='nokey')return 'Спершу додайте ключ OpenAI: кнопка «ШІ» вгорі.';
+  if(e.ai==='nokey')return 'Спершу додайте ключ OpenAI: кнопка профілю вгорі → «ШІ».';
   if(e.ai==='net')return 'Немає з’єднання з OpenAI. Перевірте інтернет.';
   if(e.ai==='bad')return 'ChatGPT повернув незрозумілу відповідь. Спробуйте ще раз.';
-  if(e.status===401)return 'OpenAI не прийняв ключ. Перевірте його в налаштуваннях «ШІ».';
+  if(e.status===401)return 'OpenAI не прийняв ключ. Перевірте його в налаштуваннях ШІ.';
   if(e.status===429)return 'OpenAI відмовив: забагато запитів або на балансі API закінчились кошти. '+(e.message||'');
-  if(e.status===404||(e.status===400&&/model/i.test(e.message||'')))return 'Модель «'+aiModel()+'» недоступна для вашого ключа. Виберіть іншу в налаштуваннях «ШІ». '+(e.message||'');
+  if(e.status===403)return 'OpenAI не дає доступу до моделі. Для генерації зображень OpenAI вимагає верифікувати організацію: platform.openai.com → Settings → Organization → Verify. '+(e.message||'');
+  if(e.status===404||(e.status===400&&/model/i.test(e.message||'')))return 'Модель недоступна для вашого ключа. '+(e.message||'');
   return 'Помилка OpenAI '+(e.status||'')+': '+(e.message||'');
 }
 async function aiJSON(messages){
@@ -311,97 +380,188 @@ async function aiTagAll(){
   }
   aiTagging=false;$('#aiTagAll').disabled=false;scheduleUpload();
   if(stop)msg('wardMsg',(done?`Розпізнано речей: ${done}. `:'')+aiErrText(stop),true);
-  else msg('wardMsg',`ШІ розпізнав речей: ${done}${fail?`, не впізнав: ${fail}`:''}. Перевірте теги: відкрийте річ, щоб виправити.`,!done&&fail>0);
+  else msg('wardMsg',`ШІ розпізнав речей: ${done}${fail?`, не впізнав: ${fail}`:''}. Торкніться речі, щоб перевірити теги.`,!done&&fail>0);
   render();
 }
 const AI_SYS=`Ти особистий стиліст чоловіка. Збирай образи ЛИШЕ з речей його гардероба зі списку (у кожної є id). Враховуй подію, погоду, сезон, формальність, поєднання кольорів. Кожен образ: верх, низ, взуття; за потреби верхній одяг і один аксесуар. Образи мають відрізнятися між собою.
-Поверни лише JSON: {"outfits":[{"title":"коротка назва","ids":["id","id"],"why":"1-2 речення українською, чому це працює"}],"note":"необов'язково: якої речі бракує, щоб було краще"}
+Поверни лише JSON: {"outfits":[{"title":"коротка назва, 2-4 слова","ids":["id","id"],"why":"1-2 речення українською, чому це поєднання працює"}],"note":"необов'язково: якої речі бракує, щоб було краще"}
 Дай 2-3 образи. Якщо зібрати неможливо, поверни порожній outfits і поясни в note.`;
-async function aiStylist(){
-  const q=$('#aiQ').value.trim();if(!q){$('#aiQ').focus();return}
-  if(!aiKey()){openAi();return}
+async function aiStylist(q,scn,more){
   const items=live(S.items).map(([id,i])=>({...i,id})).filter(tagged);
   const cats=new Set(items.map(i=>i.cat));
-  if(!cats.has('top')||!cats.has('bottom')||!cats.has('shoes')){msg('aiMsg','Для ШІ-стиліста потрібні речі з тегами: щонайменше верх, низ і взуття.',true);return}
+  if(!cats.has('top')||!cats.has('bottom')||!cats.has('shoes')){msg('lookMsg','Для стиліста потрібні речі з тегами: щонайменше верх, низ і взуття.',true);ui.looks=[];renderStylist();return}
   const list=items.map(i=>[i.id,i.name,TYPES[i.type]?TYPES[i.type][0]:CATS[i.cat],COLM[i.color].n,'формальність '+(i.formality||3),(i.styles||[]).map(s=>STY[s]).join('/'),(i.seasons||[]).map(s=>SEA[s]).join('/')].join(' | ')).join('\n');
-  const b=$('#aiGo');b.disabled=true;b.textContent='ШІ думає…';msg('aiMsg','');ui.ai=null;renderAi();
+  const prev=more?ui.looks.map(l=>l.list.map(i=>i.id).join(',')):[];
+  ui.busy=true;msg('lookMsg','');renderStylist();
   try{
-    const j=await aiJSON([{role:'system',content:AI_SYS},{role:'user',content:`Запит: ${q}\nСезон, вибраний у застосунку: ${SEA[ui.season]}.\nГардероб (id | назва | тип | колір | формальність | стилі | сезони):\n${list}`}]);
+    const j=await aiJSON([{role:'system',content:AI_SYS},{role:'user',content:`Запит: ${q}\nСезон, вибраний у застосунку: ${SEA[ui.season]}.\n${prev.length?'Не повторюй ці комбінації: '+prev.join(' ; ')+'\n':''}Гардероб (id | назва | тип | колір | формальність | стилі | сезони):\n${list}`}]);
     const outs=(Array.isArray(j.outfits)?j.outfits:[]).map(o=>({title:String(o.title||'Образ').slice(0,60),why:String(o.why||'').slice(0,400),
       list:[...new Set(Array.isArray(o.ids)?o.ids.map(String):[])].map(id=>S.items[id]&&!S.items[id].del&&{...S.items[id],id}).filter(Boolean)})).filter(o=>o.list.length>=2).slice(0,4);
-    ui.ai={q,outs};
-    if(!outs.length)msg('aiMsg',j.note?String(j.note):'ШІ не зміг зібрати образ з ваших речей. Спробуйте сформулювати запит інакше.',true);
-    else if(j.note)msg('aiMsg','Порада стиліста: '+String(j.note));
-  }catch(e){msg('aiMsg',aiErrText(e),true)}
-  b.disabled=false;b.textContent='Підібрати з ШІ';renderAi();
+    const ev=evFor(scn);
+    ui.looks=outs.map(o=>({title:o.title,kick:scn?scn.n:'Свій запит',why:o.why?[o.why]:[],list:o.list,pen:null,src:'ai',locked:[],ev,key:o.list.map(i=>i.id).join('|')}));
+    ui.more=outs.length>0;
+    if(!outs.length)msg('lookMsg',j.note?String(j.note):'Стиліст не зміг зібрати образ з ваших речей. Спробуйте сформулювати запит інакше.',true);
+    else if(j.note)msg('lookMsg','Порада стиліста: '+String(j.note));
+  }catch(e){msg('lookMsg',aiErrText(e),true);if(!more)ui.looks=[]}
+  ui.busy=false;renderStylist();
 }
-function renderAi(){const a=ui.ai;$('#aiOuts').innerHTML=a&&a.outs.length?a.outs.map((o,n)=>outfitCard(o.list,null,o.why?[o.why]:[],o.title,`<button class="btn" type="button" data-aisave="${n}">Зберегти образ</button>`)).join(''):''}
+function runRequest(more){
+  if(ui.busy)return;
+  const s=curScn();
+  if(ui.q){if(!aiKey()){msg('lookMsg','Свій запит працює з ШІ. Додайте ключ OpenAI в налаштуваннях.',true);openAi();return}aiStylist(ui.q,null,more);return}
+  if(!s)return;
+  if(aiKey())aiStylist(s.p||s.n,s,more);
+  else{if(more){for(const l of ui.looks){ui.shown.push(l.key);l.list.forEach(i=>ui.used.add(i.id))}}rulesLooks()}
+}
 function pickModel(ids){
   const ok=ids.filter(id=>/^(gpt-\d|o\d)/.test(id)&&!/(audio|realtime|tts|transcribe|search|image|embed|instruct|codex|nano|oss|\d{4}-\d{2}-\d{2})/.test(id));
   const ver=id=>{const m=id.match(/^gpt-(\d+(?:\.\d+)?)/);return m?+m[1]:0};
   ok.sort((a,b)=>ver(b)-ver(a)||a.length-b.length||a.localeCompare(b));
-  return {list:ok,best:ok.find(id=>/^gpt-[\d.]+-mini$/.test(id))||ok.find(id=>/^gpt-[\d.]+$/.test(id))||ok[0]||''};
+  const img=ids.filter(id=>/^gpt-image-[\d.]+$/.test(id)).sort((a,b)=>parseFloat(b.slice(10))-parseFloat(a.slice(10)));
+  return {list:ok,best:ok.find(id=>/^gpt-[\d.]+-mini$/.test(id))||ok.find(id=>/^gpt-[\d.]+$/.test(id))||ok[0]||'',img:img[0]||''};
 }
-function openAi(){$('#aiKey').value=aiKey();$('#aiModel').value=ls.get('wd_ai_model')||'';$('#aiModel').placeholder='Виберу автоматично';msg('aiDlgMsg','');$('#aiDel').hidden=!aiKey();$('#aiDlg').showModal()}
+function openAi(){$('#setDlg').open&&$('#setDlg').close();$('#aiKey').value=aiKey();$('#aiModel').value=ls.get('wd_ai_model')||'';$('#aiModel').placeholder='Виберу автоматично';msg('aiDlgMsg','');$('#aiDel').hidden=!aiKey();$('#aiDlg').showModal()}
+
+/* ================= virtual try-on (OpenAI image edit) ================= */
+const toBlob=u=>fetch(u).then(r=>r.blob());
+const descEn=i=>`${i.color&&i.color!=='pattern'?i.color+' ':''}${i.color==='pattern'?'patterned ':''}${i.type||i.cat||'garment'} ("${i.name}")`;
+function tryPrompt(withPic,noPic){
+  return `Virtual try-on. Image 1 is a photo of a man.${withPic.length?` The next images are clothing items from his wardrobe: ${withPic.map((i,n)=>`image ${n+2} is ${descEn(i)}`).join('; ')}.`:''}${noPic.length?` Also dress him in: ${noPic.map(descEn).join('; ')}.`:''}
+Create a photorealistic image of the SAME man from image 1 wearing exactly these items, replacing what he wears in those categories and keeping the rest.
+Keep his face, identity, hairstyle, body shape, skin tone, pose, background and lighting unchanged. Reproduce each garment's colour, fabric, pattern and fit faithfully. Natural fashion photography, vertical framing.`;
+}
+async function tryOnRun(){
+  if(ui.to.busy)return;
+  if(!avatar){msg('toMsg','Спершу додайте своє фото: на весь зріст, рівне світло, однотонний фон.',true);return}
+  const items=Object.values(ui.to.sel).map(id=>S.items[id]&&!S.items[id].del&&{...S.items[id],id}).filter(Boolean);
+  if(!items.length){msg('toMsg','Оберіть річ або готовий образ у каруселі нижче.',true);return}
+  if(!aiKey()){openAi();return}
+  ui.to.busy=true;msg('toMsg','');renderTryon();
+  try{
+    const withPic=items.filter(hasThumb).slice(0,8),noPic=items.filter(i=>!hasThumb(i));
+    const fd=new FormData();fd.append('model',imgModel());
+    fd.append('image[]',await toBlob(avatar),'person.jpg');
+    for(const [n,i] of withPic.entries())fd.append('image[]',await toBlob(i.thumb),`item${n+1}.jpg`);
+    fd.append('prompt',tryPrompt(withPic,noPic));fd.append('size','1024x1536');fd.append('quality','medium');fd.append('output_format','jpeg');
+    const j=await oaiFetch('images/edits',{method:'POST',body:fd});const d=j&&j.data&&j.data[0];
+    const img=d&&d.b64_json?'data:image/jpeg;base64,'+d.b64_json:'';
+    if(!img)throw {ai:'bad'};
+    tryRes=img;idbSet('tryon',{img,ids:items.map(i=>i.id)}).catch(()=>{});
+  }catch(e){msg('toMsg',aiErrText(e),true)}
+  ui.to.busy=false;renderTryon();
+}
+async function setAvatar(f){
+  if(!f)return;const url=URL.createObjectURL(f);
+  try{avatar=await shrink(url,1024,.85);tryRes=null;idbSet('avatar',avatar).catch(()=>{});idbSet('tryon',null).catch(()=>{});msg('toMsg','')}
+  catch(e){msg('toMsg','Не вдалося відкрити фото. Спробуйте JPEG або PNG.',true)}
+  finally{URL.revokeObjectURL(url)}
+  renderTryon();
+}
+function selectLook(list){ui.to.sel={};for(const i of list)ui.to.sel[i.cat||'x'+i.id]=i.id}
 
 /* ================= render ================= */
-function msg(where,text,warn){$('#'+where).innerHTML=text?`<div class="alert${warn?' warn':''}">${esc(text)}</div>`:''}
-function topMsg(text,action){$('#topMsg').innerHTML=text?`<div class="alert warn">${esc(text)}${action==='login'?'<br><button class="btn" type="button" data-login="1">Увійти з Google</button>':''}</div>`:''}
-function thumbHTML(i){
-  const t=typeof i.thumb==='string'&&i.thumb.startsWith('data:image/')?i.thumb:'';
-  if(t)return `<img alt="${esc(i.name)}" src="${esc(t)}">`;
-  if(i.fileId&&!i.thumbErr)return '<div class="ph">Фото завантажується…</div>';
-  const c=COLM[i.color];return c?`<div class="sw" style="background:${c.h}"></div>`:`<div class="ph">${i.thumbErr?'Фото не відкрилось':'Без фото'}</div>`;
+function msg(where,text,warn){const el=$('#'+where);if(el)el.innerHTML=text?`<div class="alert${warn?' warn':''}">${esc(text)}</div>`:''}
+function topMsg(text,action){$('#topMsg').innerHTML=text?`<div class="alert warn">${esc(text)}${action==='login'?'<br><button class="btn sm" type="button" data-login="1">Увійти з Google</button>':''}</div>`:''}
+function pic(i){
+  if(hasThumb(i))return `<img alt="${esc(i.name)}" src="${esc(i.thumb)}" loading="lazy">`;
+  if(i.fileId&&!i.thumbErr)return '<span class="ph shimmer"></span>';
+  const c=COLM[i.color];return `${c?`<span class="sw" style="background:${c.h}"></span>`:''}<span class="nm">${esc(i.name)}${i.thumbErr?' · фото не відкрилось':''}</span>`;
 }
-const itemTile=i=>`<div class="it">${thumbHTML(i)}<div class="cap">${esc(i.name)}</div></div>`;
-function outfitCard(list,pen,why,title,actions){
-  const lvl=pen==null?['ok','ШІ']:pen===0?['ok','Точне попадання']:pen===1?['','Добрий варіант']:['warn','Компроміс'];
-  const order=['outer','top','bottom','shoes','acc'];const l=[...list].sort((a,b)=>order.indexOf(a.cat)-order.indexOf(b.cat));
-  return `<article class="of"><div class="row" style="justify-content:space-between"><h3>${esc(title)}</h3><span class="tag ${lvl[0]}">${lvl[1]}</span></div>
-  <div class="lay">${l.map(itemTile).join('')}</div>${why&&why.length?`<ul class="why">${why.slice(0,4).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}<div class="row">${actions}</div></article>`;
+const sortList=l=>[...l].sort((a,b)=>ORDER.indexOf(a.cat)-ORDER.indexOf(b.cat));
+function mood(list,n){
+  const l=sortList(list).slice(0,6);const locked=n!=null?new Set(ui.looks[n].locked):null;
+  return `<div class="mood m${l.length}">${l.map((i,k)=>`<div class="pc" style="grid-area:${'abcdef'[k]}">${pic(i)}${locked?`<button class="lock" type="button" data-lock="${n}" data-id="${esc(i.id)}" aria-pressed="${locked.has(i.id)}" aria-label="${locked.has(i.id)?'Зняти фіксацію':'Зафіксувати'}: ${esc(i.name)}">${ic(locked.has(i.id)?'lock':'unlock',18)}</button>`:''}</div>`).join('')}</div>`;
 }
+const penTag=p=>p==null?['ok','ШІ']:p===0?['ok','Точне попадання']:p===1?['','Добрий варіант']:['warn','Компроміс'];
+function lookCard(L,n){
+  const t=penTag(L.src==='ai'?null:L.pen);const why=(L.why||[]).slice(0,L.src==='ai'?1:2).join('. ');
+  return `<article class="look"><div class="look-h"><div><p class="kick">${esc(L.kick||'')}</p><h3>${esc(L.title)}</h3></div><span class="tag ${t[0]}">${t[1]}</span></div>
+  ${mood(L.list,n)}${why?`<p class="why">${esc(why)}${/[.!?…]$/.test(why)?'':'.'}</p>`:''}
+  <div class="acts"><button class="btn" type="button" data-try="${n}">${ic('mirror',18)}Приміряти на собі</button>
+  <button class="icon-btn" type="button" data-shuffle="${n}" aria-label="Перемішати незафіксовані речі">${ic('shuffle',20)}</button>
+  <button class="icon-btn" type="button" data-save="${n}" aria-pressed="${!!L.saved}" aria-label="${L.saved?'Збережено в лукбук':'Зберегти в лукбук'}">${ic(L.saved?'saved':'bookmark',20)}</button></div></article>`;
+}
+const TITLES={ward:'Гардероб',stylist:'ШІ-Стиліст',tryon:'Примірочна',saved:'Лукбук'};
 function renderSub(){
-  const n=live(S.items).length;const cs={ok:'збережено в Google Drive',busy:'синхронізація…',pending:'зберігаю…',err:'помилка синхронізації',local:'лише на цьому пристрої'}[cloudState]||(tokValid()?'':'лише на цьому пристрої');
-  $('#sub').textContent=(n?`${n} реч.`:'Підбір образів з ваших речей')+(cs?' · '+cs:'')+(localOk?'':' · пам’ять пристрою недоступна');
-  const e=email();$('#acct').textContent=tokValid()?(e||'Акаунт Google'):e?'Увійти знову':'Увійти з Google';
+  const n=live(S.items).length;const cs={ok:'синхронізовано',busy:'синхронізація…',pending:'зберігаю…',err:'помилка синхронізації',local:'лише на пристрої'}[cloudState]||(tokValid()?'':'лише на пристрої');
+  const lead={ward:n?`${n} ${n%10===1&&n%100!==11?'річ':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'речі':'речей'}`:'Ваша колекція',stylist:aiKey()?'Підбирає ШІ':'Підбір за правилами',tryon:'Віртуальна примірка',saved:`${live(S.outfits).length} образів`}[ui.tab];
+  $('#sub').textContent=[lead,cs,localOk?'':'пам’ять пристрою недоступна'].filter(Boolean).join(' · ');
+  $('#title').textContent=TITLES[ui.tab];
 }
-function renderLooks(){
-  $('#evs').innerHTML=Object.entries(EVS).map(([k,e])=>`<button class="chip" type="button" data-ev="${k}" aria-pressed="${k===ui.ev}">${esc(e.n)}</button>`).join('');
-  $('#seas').innerHTML=Object.entries(SEA).map(([k,n])=>`<button class="chip" type="button" data-sea="${k}" aria-pressed="${k===ui.season}">${n}</button>`).join('');
-  $('#aiHint').textContent=aiKey()?'Модель: '+aiModel()+' · сезон: '+SEA[ui.season].toLowerCase():'Потрібен ключ OpenAI: кнопка «ШІ» вгорі';
-  const all=live(S.items).map(([,i])=>i);
-  if(!all.length){$('#lookMsg').innerHTML='<div class="alert">У гардеробі ще немає речей. Відкрийте вкладку «Гардероб»: сфотографуйте речі, додайте з галереї або підключіть папку Google Drive.</div>';$('#outs').innerHTML='';$('#more').hidden=true;return}
-  const g=generate();
-  if(g.miss){$('#lookMsg').innerHTML=`<div class="alert warn">Щоб зібрати образ, бракує речей з тегами в категоріях: <b>${g.miss.map(c=>esc(CATS[c])).join(', ')}</b>${ui.season==='winter'&&g.miss.includes('outer')?' (взимку потрібен теплий верхній одяг)':''}. Відкрийте річ у «Гардеробі» і вкажіть тип та колір.</div>`;$('#outs').innerHTML='';$('#more').hidden=true;return}
-  const untag=all.filter(i=>!tagged(i)).length;
-  $('#lookMsg').innerHTML=untag?`<p class="note">Речей без тегів: ${untag}. Вони не беруть участі в підборі.</p>`:'';
-  if(!g.pick.length){$('#outs').innerHTML='<div class="empty">Ви переглянули всі комбінації. Змініть подію або сезон.</div>';$('#more').hidden=true;return}
-  ui.cur=g.pick;
-  $('#outs').innerHTML=g.pick.map((p,n)=>outfitCard(p.list,p.pen,p.why,`Варіант ${n+1}`,`<button class="btn" type="button" data-save="${n}">Зберегти образ</button>`)).join('');
-  $('#more').hidden=g.total<=ui.shown.length+g.pick.length;
-}
+const PILLS=[['all','Усі'],['top','Верх'],['bottom','Низ'],['shoes','Взуття'],['outer','Верхній одяг'],['acc','Аксесуари'],['none','Без тегів']];
 function renderWard(){
-  const s=S.settings;
-  $('#drv').innerHTML=s.folderId?`<b>${esc(s.folderName)}</b>${s.synced?` · перевірено ${esc(new Date(s.synced).toLocaleString('uk-UA',{dateStyle:'short',timeStyle:'short'}))}`:''}`:'Не вибрана. Нові фото з неї підтягуватимуться автоматично.';
-  $('#sync').hidden=!s.folderId;
   const all=live(S.items).map(([id,i])=>({...i,id}));
   const cnt=c=>all.filter(i=>c==='all'?1:c==='none'?!tagged(i):i.cat===c).length;
+  if(ui.catF==='none'&&!cnt('none'))ui.catF='all';
+  $('#cats').innerHTML=PILLS.filter(([k])=>k!=='none'||cnt('none')).map(([k,n])=>`<button class="pill" type="button" data-cat="${k}" aria-pressed="${k===ui.catF}">${esc(n)}<small>${cnt(k)}</small></button>`).join('');
   const toTag=all.filter(i=>!tagged(i)&&hasThumb(i)).length;$('#aiTagRow').hidden=!toTag;
-  if(!aiTagging)$('#aiTagAll').textContent=`Розпізнати речі без тегів з ШІ · ${toTag}`;
-  $('#cats').innerHTML=[['all','Усі'],...Object.entries(CATS),['none','Без тегів']].map(([k,n])=>`<button class="chip" type="button" data-cat="${k}" aria-pressed="${k===ui.catF}">${esc(n)} · ${cnt(k)}</button>`).join('');
-  const list=all.filter(i=>ui.catF==='all'?1:ui.catF==='none'?!tagged(i):i.cat===ui.catF).sort((a,b)=>(a.added||0)-(b.added||0));
-  $('#items').innerHTML=list.length?list.map(i=>`<button class="card" type="button" data-item="${esc(i.id)}"><div class="it">${thumbHTML(i)}${tagged(i)?'':'<span class="flag">Без тегів</span>'}</div><div class="meta"><b>${esc(i.name)}</b><span>${COLM[i.color]?`<i class="dot" style="background:${COLM[i.color].h}"></i>`:''}${esc(TYPES[i.type]?TYPES[i.type][0]:CATS[i.cat]||'Тип не вказано')}</span></div></button>`).join(''):`<div class="empty" style="grid-column:1/-1">${all.length?'У цій категорії порожньо.':'Ще немає речей. Сфотографуйте річ або додайте фото з галереї.'}</div>`;
+  $('#aiTagTxt').textContent=aiTagging?'ШІ розпізнає речі…':`Без тегів: ${toTag}. ШІ визначить тип, колір і стиль.`;
+  const list=all.filter(i=>ui.catF==='all'?1:ui.catF==='none'?!tagged(i):i.cat===ui.catF).sort((a,b)=>(b.added||0)-(a.added||0));
+  $('#items').innerHTML=list.length?list.map(i=>`<button class="tile" type="button" data-item="${esc(i.id)}" aria-label="${esc(i.name)}${tagged(i)?'':', без тегів'}">${pic(i)}${tagged(i)?'':'<span class="badge"></span>'}</button>`).join('')
+    :all.length?'<div class="empty" style="grid-column:1/-1"><p>У цій категорії порожньо.</p></div>'
+    :'<div class="empty" style="grid-column:1/-1"><h2>Гардероб порожній</h2><p>Натисніть + унизу, щоб сфотографувати річ, додати з галереї або підключити папку Google Drive.</p></div>';
+}
+function renderStylist(){
+  $('#scn').innerHTML=SCN.map(s=>`<button class="pill" type="button" data-scn="${s.id}" aria-pressed="${s.id===ui.scn&&!ui.q}">${esc(s.n)}</button>`).join('');
+  $('#seas').innerHTML=Object.entries(SEA).map(([k,n])=>`<button type="button" data-sea="${k}" aria-pressed="${k===ui.season}">${n}</button>`).join('');
+  $('#aiHint').textContent=aiKey()?`Підбирає ШІ (${aiModel()}) лише з ваших речей.`:'Зараз підбір за правилами. Додайте ключ OpenAI в налаштуваннях, щоб підбирав ШІ.';
+  $('#aiGo').disabled=ui.busy;
+  if(ui.busy){$('#outs').innerHTML=[0,1].map(()=>'<div class="sk-card"><div class="sk-line shimmer"></div><div class="sk-mood shimmer"></div><div class="sk-line shimmer" style="width:85%"></div></div>').join('');$('#more').hidden=true;return}
+  if(!ui.looks.length){$('#outs').innerHTML=$('#lookMsg').innerHTML?'':`<div class="empty" style="grid-column:1/-1"><h2>Що вдягнути?</h2><p>${live(S.items).length?'Оберіть сценарій угорі або опишіть свою подію.':'Спершу додайте речі в гардероб: кнопка + унизу.'}</p></div>`;$('#more').hidden=true;return}
+  $('#outs').innerHTML=ui.looks.map(lookCard).join('');$('#more').hidden=!ui.more;
+}
+const TO_SEG=[['looks','Образи'],['top','Верх'],['bottom','Низ'],['outer','Верхній одяг'],['shoes','Взуття'],['acc','Аксесуари']];
+function toLooks(){
+  const a=ui.looks.map((L,n)=>({k:'c:'+n,list:L.list}));
+  const b=live(S.outfits).sort((x,y)=>(y[1].at||0)-(x[1].at||0)).map(([id,o])=>({k:'s:'+id,list:(o.ids||[]).map(x=>S.items[x]&&!S.items[x].del&&{...S.items[x],id:x}).filter(Boolean)})).filter(o=>o.list.length);
+  return [...a,...b];
+}
+function renderTryon(){
+  const img=$('#stImg'),src=tryRes||avatar;
+  img.hidden=!src;if(src&&!$('#stage').classList.contains('orig'))img.src=src;
+  $('#stPh').hidden=!!src;$('#stTools').hidden=!avatar||ui.to.busy;$('#stReset').hidden=!tryRes;
+  $('#stHint').hidden=!(tryRes&&avatar)||ui.to.busy;$('#stLoad').hidden=!ui.to.busy;
+  const looks=toLooks();if(ui.to.seg==='looks'&&!looks.length)ui.to.seg='top';
+  $('#toSeg').innerHTML=TO_SEG.filter(([k])=>k!=='looks'||looks.length).map(([k,n])=>`<button class="pill" type="button" data-toseg="${k}" aria-pressed="${k===ui.to.seg}">${n}</button>`).join('');
+  const selIds=new Set(Object.values(ui.to.sel));
+  if(ui.to.seg==='looks'){
+    $('#toCar').innerHTML=looks.map(o=>{const l=sortList(o.list).slice(0,4);const on=l.length&&o.list.every(i=>selIds.has(i.id))&&o.list.length===selIds.size;
+      return `<button class="ci lk" type="button" data-tolook="${esc(o.k)}" aria-pressed="${on}" aria-label="Образ: ${esc(o.list.map(i=>i.name).join(', '))}">${l.map(i=>`<span class="mini">${pic(i)}</span>`).join('')}</button>`}).join('');
+  }else{
+    const items=live(S.items).map(([id,i])=>({...i,id})).filter(i=>i.cat===ui.to.seg).sort((a,b)=>(b.added||0)-(a.added||0));
+    $('#toCar').innerHTML=items.length?items.map(i=>`<button class="ci" type="button" data-toitem="${esc(i.id)}" aria-pressed="${selIds.has(i.id)}" aria-label="${esc(i.name)}">${pic(i)}</button>`).join(''):`<p class="note" style="margin:8px 0">У категорії «${esc(CATS[ui.to.seg])}» поки немає речей з тегами.</p>`;
+  }
+  const names=sortList(Object.values(ui.to.sel).map(id=>S.items[id]&&{...S.items[id],id}).filter(Boolean)).map(i=>i.name);
+  $('#toSel').textContent=names.length?'Обрано: '+names.join(', '):'Оберіть готовий образ або окремі речі.';
+  const b=$('#toGo');b.disabled=ui.to.busy;b.textContent=ui.to.busy?'Приміряю…':avatar?'Приміряти':'Спершу додайте своє фото';
 }
 function renderSaved(){
   const os=live(S.outfits).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
   $('#savedList').innerHTML=os.length?os.map(([id,o])=>{const list=(o.ids||[]).map(x=>S.items[x]&&!S.items[x].del&&{...S.items[x],id:x}).filter(Boolean);
-    const ai=o.ev==='ai';
-    return outfitCard(list,ai?null:o.pen||0,ai&&o.why?[o.why]:[],(ai?(o.title||'Образ від ШІ'):(EVS[o.ev]?.n||'Образ'))+' · '+(SEA[o.season]||''),`<button class="btn ghost" type="button" data-unsave="${esc(id)}">Прибрати</button>`)}).join(''):'<div class="empty" style="grid-column:1/-1">Збережені образи з’являться тут.</div>';
+    const ai=o.ev==='ai';const why=Array.isArray(o.why)?o.why.slice(0,2).join('. '):String(o.why||'');
+    const title=o.title||(EVS[o.ev]?.n)||'Образ';const kick=[o.kick||(ai?'Від ШІ':EVS[o.ev]?.n),SEA[o.season]].filter(Boolean).join(' · ');
+    return `<article class="look"><div class="look-h"><div><p class="kick">${esc(kick)}</p><h3>${esc(title)}</h3></div></div>${list.length?mood(list,null):'<div class="empty">Речі з цього образу видалені.</div>'}${why?`<p class="why">${esc(why)}</p>`:''}
+    <div class="acts">${list.length?`<button class="btn" type="button" data-trysaved="${esc(id)}">${ic('mirror',18)}Приміряти</button>`:''}<button class="btn ghost" type="button" data-unsave="${esc(id)}">Прибрати</button></div></article>`}).join('')
+    :'<div class="empty" style="grid-column:1/-1"><h2>Лукбук порожній</h2><p>Збережіть образ у «Стилісті», натиснувши закладку на картці.</p></div>';
 }
-function render(){renderSub();if(ui.tab==='looks')renderLooks();else if(ui.tab==='ward')renderWard();else renderSaved()}
-function setTab(t){ui.tab=t;for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.tab===t);for(const s of ['looks','ward','saved'])$('#'+s).hidden=s!==t;render()}
+function renderSet(){
+  const e=email(),on=tokValid();
+  $('#acctInfo').textContent=on?'Ви увійшли як '+(e||'користувач Google')+'.':e?'Сесія Google завершилась ('+e+'). Увійдіть знову, щоб синхронізувати.':'Ви ще не увійшли. Без входу все працює лише на цьому пристрої.';
+  $('#signInBtn').hidden=on;$('#signInBtn').textContent=e?'Увійти знову':'Увійти з Google';$('#switchAcct').hidden=!on;$('#signOut').hidden=!on;
+  const s=S.settings;
+  $('#drv').innerHTML=s.folderId?`<b>${esc(s.folderName)}</b>${s.synced?` · перевірено ${esc(new Date(s.synced).toLocaleString('uk-UA',{dateStyle:'short',timeStyle:'short'}))}`:''}`:'Не вибрана. Нові фото з неї підтягуватимуться автоматично.';
+  $('#sync').hidden=!s.folderId;
+  $('#aiState').textContent=aiKey()?`Ключ додано. Текст: ${aiModel()}, примірка: ${imgModel()}.`:'Не підключено. Без ключа стиліст підбирає за правилами, а примірка недоступна.';
+  $('#addDriveTxt').textContent=s.folderId?'Оновити з Google Drive':'Папка Google Drive';
+}
+function render(){renderSub();renderSet();({ward:renderWard,stylist:renderStylist,tryon:renderTryon,saved:renderSaved})[ui.tab]()}
+function setTab(t){
+  if(ui.tab!==t)window.scrollTo(0,0);ui.tab=t;
+  for(const b of document.querySelectorAll('.dock [data-tab]')){if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
+  for(const s of Object.keys(TITLES))$('#'+s).hidden=s!==t;render();
+}
 
-/* ================= item editor ================= */
+/* ================= item editor (bottom sheet) ================= */
 let eId=null,eNew=null,eDraft=null;
 function openEdit(id,preset,newId){
   eId=id;eNew=newId||null;const i=id?S.items[id]:preset||{name:'Нова річ',added:Date.now()};
@@ -411,50 +571,12 @@ function openEdit(id,preset,newId){
   drawEdit();$('#edit').showModal();
 }
 function drawEdit(){
-  const d=eDraft;$('#ePrev').innerHTML=`<div class="it" style="border:0;height:100%">${thumbHTML(d)}</div>`;$('#eAi').hidden=!hasThumb(d);$('#eType').value=d.type||'';
+  const d=eDraft;$('#ePrev').innerHTML=pic(d);$('#eAi').hidden=!hasThumb(d);$('#eType').value=d.type||'';
   $('#eCol').innerHTML=COL.map(c=>`<button type="button" title="${c[1]}" aria-label="${c[1]}" data-col="${c[0]}" aria-pressed="${d.color===c[0]}" style="background:${c[2]}"></button>`).join('');
-  $('#eForm').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" class="chip" data-form="${n}" aria-pressed="${d.formality===n}">${n}</button>`).join('');
-  $('#eSty').innerHTML=Object.entries(STY).map(([k,n])=>`<button type="button" class="chip" data-sty="${k}" aria-pressed="${d.styles.includes(k)}">${n}</button>`).join('');
-  $('#eSea').innerHTML=Object.entries(SEA).map(([k,n])=>`<button type="button" class="chip" data-esea="${k}" aria-pressed="${d.seasons.includes(k)}">${n}</button>`).join('');
+  $('#eForm').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-form="${n}" aria-pressed="${d.formality===n}">${n}</button>`).join('');
+  $('#eSty').innerHTML=Object.entries(STY).map(([k,n])=>`<button type="button" class="pill" data-sty="${k}" aria-pressed="${d.styles.includes(k)}">${n}</button>`).join('');
+  $('#eSea').innerHTML=Object.entries(SEA).map(([k,n])=>`<button type="button" class="pill" data-esea="${k}" aria-pressed="${d.seasons.includes(k)}">${n}</button>`).join('');
 }
-
-/* ================= events ================= */
-document.addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.tab)setTab(d.tab);
-  else if(d.ev){ui.ev=d.ev;ui.shown=[];ui.used=new Set();render()}
-  else if(d.sea){ui.season=d.sea;ui.shown=[];ui.used=new Set();render()}
-  else if(d.save!==undefined){const p=ui.cur[+d.save];if(!p)return;change('outfits','o_'+Date.now().toString(36),{ids:p.list.map(i=>i.id),ev:ui.ev,season:ui.season,pen:p.pen,at:Date.now()});}
-  else if(d.unsave)change('outfits',d.unsave,null);
-  else if(d.cat){ui.catF=d.cat;render()}
-  else if(d.item)openEdit(d.item);
-  else if(d.col){eDraft.color=d.col;drawEdit()}
-  else if(d.form){eDraft.formality=+d.form;drawEdit()}
-  else if(d.sty){const s=eDraft.styles;s.includes(d.sty)?s.splice(s.indexOf(d.sty),1):s.push(d.sty);drawEdit()}
-  else if(d.esea){const s=eDraft.seasons;s.includes(d.esea)?s.splice(s.indexOf(d.esea),1):s.push(d.esea);drawEdit()}
-  else if(d.fid)chooseFolder(d.fid,d.fname);
-  else if(d.aisave!==undefined){const o=ui.ai&&ui.ai.outs[+d.aisave];if(!o)return;change('outfits','o_'+Date.now().toString(36),{ids:o.list.map(i=>i.id),ev:'ai',q:ui.ai.q,title:o.title,why:o.why,season:ui.season,pen:0,at:Date.now()});b.textContent='Збережено';b.disabled=true}
-  else if(d.login)signIn('');
-});
-$('#more').onclick=()=>{for(const p of ui.cur){ui.shown.push(p.key);p.list.forEach(i=>ui.used.add(i.id))}render()};
-$('#eType').onchange=()=>{const k=$('#eType').value,t=TYPES[k];eDraft.type=k;if(t){eDraft.cat=t[1];eDraft.formality=t[2];eDraft.styles=[...t[3]]}drawEdit()};
-$('#eCancel').onclick=()=>$('#edit').close();
-$('#eSave').onclick=()=>{eDraft.name=$('#eName').value.trim()||'Річ';if(!eDraft.cat){$('#eType').focus();return}change('items',eId||eNew||'p_'+Date.now().toString(36),eDraft);$('#edit').close()};
-const delBtn=$('#eDel');
-delBtn.onclick=()=>{if(delBtn.dataset.armed){change('items',eId,null);$('#edit').close()}else{delBtn.dataset.armed=1;delBtn.textContent='Точно видалити?'}};
-$('#edit').addEventListener('close',()=>{delete delBtn.dataset.armed;delBtn.textContent='Видалити'});
-$('#ePhoto').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const url=URL.createObjectURL(f);try{eDraft.thumb=await shrink(url);delete eDraft.thumbErr;drawEdit()}catch(x){}URL.revokeObjectURL(url)};
-$('#cam').onchange=e=>{addPhotos(e.target.files);e.target.value=''};
-$('#gal').onchange=e=>{addPhotos(e.target.files);e.target.value=''};
-$('#addNo').onclick=()=>openEdit(null);
-$('#pick').onclick=folderDialog;
-$('#sync').onclick=folderSync;
-$('#fgo').onclick=findFolder;$('#fq').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();findFolder()}};
-$('#fclose').onclick=()=>$('#fold').close();
-$('#acct').onclick=()=>{if(!tokValid()){signIn('');return}$('#acctInfo').textContent='Ви увійшли як '+(email()||'користувач Google')+'.';$('#acctDlg').showModal()};
-$('#acctClose').onclick=()=>$('#acctDlg').close();
-$('#switchAcct').onclick=()=>{$('#acctDlg').close();signIn('',true)};
-$('#signOut').onclick=()=>{$('#acctDlg').close();signOut()};
 let eAiRun=0;
 async function editAi(){
   if(!aiKey()){openAi();return}if(!hasThumb(eDraft))return;
@@ -463,10 +585,61 @@ async function editAi(){
     if(!r)msg('eMsg','ШІ не впізнав річ на фото. Вкажіть тип вручну.',true);
     else{const {aiName,...tags}=r;Object.assign(eDraft,tags);if(aiName&&genericName($('#eName').value))$('#eName').value=aiName;drawEdit();msg('eMsg','ШІ заповнив теги. Перевірте і натисніть «Зберегти».')}}
   catch(e){if(run===eAiRun)msg('eMsg',aiErrText(e),true)}
-  finally{if(run===eAiRun){b.disabled=false;b.textContent='Теги з ШІ'}}
+  finally{if(run===eAiRun){b.disabled=false;b.innerHTML=ic('spark')+'Теги з ШІ'}}
 }
+
+/* ================= events ================= */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.tab)setTab(d.tab);
+  else if(d.cat){ui.catF=d.cat;render()}
+  else if(d.item)openEdit(d.item);
+  else if(d.scn){ui.scn=d.scn;ui.q='';$('#aiQ').value='';ui.shown=[];ui.used=new Set();ui.looks=[];runRequest(false)}
+  else if(d.sea){ui.season=d.sea;ui.shown=[];ui.used=new Set();if((ui.scn||ui.q)&&ui.looks.length&&!aiKey())runRequest(false);else render()}
+  else if(d.lock!==undefined){const L=ui.looks[+d.lock];if(!L)return;const s=new Set(L.locked);s.has(d.id)?s.delete(d.id):s.add(d.id);L.locked=[...s];renderStylist()}
+  else if(d.shuffle!==undefined)shuffleLook(+d.shuffle);
+  else if(d.save!==undefined){const L=ui.looks[+d.save];if(!L||L.saved)return;
+    change('outfits','o_'+Date.now().toString(36),{ids:L.list.map(i=>i.id),ev:L.src==='rules'?(curScn()||SCN[1]).ev:'ai',kick:L.kick,title:L.title,why:(L.why||[]).slice(0,2),season:ui.season,pen:L.pen||0,at:Date.now()});L.saved=true;renderStylist()}
+  else if(d.try!==undefined){const L=ui.looks[+d.try];if(!L)return;selectLook(L.list);ui.to.seg='looks';setTab('tryon')}
+  else if(d.trysaved){const o=S.outfits[d.trysaved];if(!o)return;selectLook((o.ids||[]).map(x=>S.items[x]&&!S.items[x].del&&{...S.items[x],id:x}).filter(Boolean));ui.to.seg='looks';setTab('tryon')}
+  else if(d.unsave)change('outfits',d.unsave,null);
+  else if(d.toseg){ui.to.seg=d.toseg;renderTryon()}
+  else if(d.toitem){const i=S.items[d.toitem];if(!i)return;ui.to.sel[i.cat]===d.toitem?delete ui.to.sel[i.cat]:ui.to.sel[i.cat]=d.toitem;renderTryon()}
+  else if(d.tolook){const o=toLooks().find(x=>x.k===d.tolook);if(o){selectLook(o.list);renderTryon()}}
+  else if(d.col){eDraft.color=d.col;drawEdit()}
+  else if(d.form){eDraft.formality=+d.form;drawEdit()}
+  else if(d.sty){const s=eDraft.styles;s.includes(d.sty)?s.splice(s.indexOf(d.sty),1):s.push(d.sty);drawEdit()}
+  else if(d.esea){const s=eDraft.seasons;s.includes(d.esea)?s.splice(s.indexOf(d.esea),1):s.push(d.esea);drawEdit()}
+  else if(d.fid)chooseFolder(d.fid,d.fname);
+  else if(d.login)signIn('');
+});
+for(const dl of document.querySelectorAll('dialog'))dl.addEventListener('click',e=>{if(e.target===dl)dl.close()});
+$('#more').onclick=()=>runRequest(true);
+$('#askForm').onsubmit=e=>{e.preventDefault();const q=$('#aiQ').value.trim();if(!q){$('#aiQ').focus();return}ui.q=q;ui.scn=null;ui.looks=[];$('#aiQ').blur();runRequest(false)};
+$('#eType').onchange=()=>{const k=$('#eType').value,t=TYPES[k];eDraft.type=k;if(t){eDraft.cat=t[1];eDraft.formality=t[2];eDraft.styles=[...t[3]]}drawEdit()};
+$('#eCancel').onclick=()=>$('#edit').close();
+$('#eSave').onclick=()=>{eDraft.name=$('#eName').value.trim()||'Річ';if(!eDraft.cat){$('#eType').focus();msg('eMsg','Оберіть тип речі.',true);return}change('items',eId||eNew||'p_'+Date.now().toString(36),eDraft);$('#edit').close()};
+const delBtn=$('#eDel');
+delBtn.onclick=()=>{if(delBtn.dataset.armed){change('items',eId,null);$('#edit').close()}else{delBtn.dataset.armed=1;delBtn.textContent='Точно видалити?'}};
+$('#edit').addEventListener('close',()=>{delete delBtn.dataset.armed;delBtn.textContent='Видалити'});
+$('#ePhoto').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const url=URL.createObjectURL(f);try{eDraft.thumb=await shrink(url);delete eDraft.thumbErr;drawEdit()}catch(x){}URL.revokeObjectURL(url)};
 $('#eAi').onclick=editAi;
-$('#aiBtn').onclick=openAi;
+$('#addBtn').onclick=()=>$('#addDlg').showModal();
+$('#addClose').onclick=()=>$('#addDlg').close();
+$('#cam').onchange=e=>{$('#addDlg').close();addPhotos(e.target.files);e.target.value=''};
+$('#gal').onchange=e=>{$('#addDlg').close();addPhotos(e.target.files);e.target.value=''};
+$('#addNo').onclick=()=>{$('#addDlg').close();openEdit(null)};
+$('#addDrive').onclick=()=>{$('#addDlg').close();if(S.settings.folderId){setTab('ward');folderSync()}else folderDialog()};
+$('#setBtn').onclick=()=>{renderSet();$('#setDlg').showModal()};
+$('#setClose').onclick=()=>$('#setDlg').close();
+$('#signInBtn').onclick=()=>signIn('');
+$('#switchAcct').onclick=()=>{$('#setDlg').close();signIn('',true)};
+$('#signOut').onclick=()=>{signOut();renderSet()};
+$('#pick').onclick=()=>{$('#setDlg').close();folderDialog()};
+$('#sync').onclick=()=>{$('#setDlg').close();setTab('ward');folderSync()};
+$('#aiOpen').onclick=openAi;
+$('#fgo').onclick=findFolder;$('#fq').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();findFolder()}};
+$('#fclose').onclick=()=>$('#fold').close();
 $('#aiClose').onclick=()=>$('#aiDlg').close();
 $('#aiDel').onclick=()=>{ls.set('wd_ai_key',null);$('#aiKey').value='';$('#aiDel').hidden=true;msg('aiDlgMsg','Ключ видалено з цього пристрою.');render()};
 $('#aiSave').onclick=async()=>{
@@ -474,15 +647,23 @@ $('#aiSave').onclick=async()=>{
   const b=$('#aiSave');b.disabled=true;msg('aiDlgMsg','Перевіряю ключ…');
   try{const j=await oai('models',null,key);const ids=(j.data||[]).map(m=>m.id);const p=pickModel(ids);
     $('#aiModels').innerHTML=p.list.map(id=>`<option value="${esc(id)}">`).join('');
-    let model=$('#aiModel').value.trim();if(!ids.includes(model))model=p.best||model;$('#aiModel').value=model;
-    ls.set('wd_ai_key',key);ls.set('wd_ai_model',model);$('#aiDel').hidden=false;
-    msg('aiDlgMsg','Ключ працює. Модель: '+model+'. Можна закривати.');render()}
+    let model=$('#aiModel').value.trim();if(!ids.includes(model))model=p.best||model||'gpt-5-mini';$('#aiModel').value=model;
+    ls.set('wd_ai_key',key);ls.set('wd_ai_model',model);if(p.img)ls.set('wd_ai_img',p.img);$('#aiDel').hidden=false;
+    msg('aiDlgMsg',`Ключ працює. Текст: ${model}. Примірка: ${imgModel()}. Можна закривати.`);render()}
   catch(e){msg('aiDlgMsg',aiErrText(e),true)}
   b.disabled=false;
 };
-$('#aiGo').onclick=aiStylist;
-$('#aiQ').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();aiStylist()}};
 $('#aiTagAll').onclick=aiTagAll;
+$('#toGo').onclick=()=>{if(!avatar){$('#avGal').click();return}tryOnRun()};
+$('#avCam').onchange=e=>{setAvatar(e.target.files[0]);e.target.value=''};
+$('#avGal').onchange=e=>{setAvatar(e.target.files[0]);e.target.value=''};
+$('#stReset').onclick=()=>{tryRes=null;idbSet('tryon',null).catch(()=>{});renderTryon()};
+/* before / after: hold the photo to see the original */
+const stage=$('#stage');
+const showOrig=on=>{if(!tryRes||!avatar||ui.to.busy)return;stage.classList.toggle('orig',on);$('#stImg').src=on?avatar:tryRes;$('#stHint').textContent=on?'Оригінал':'Утримуйте, щоб побачити оригінал'};
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('.tools,label,button'))return;showOrig(true)});
+for(const ev of ['pointerup','pointercancel','pointerleave'])stage.addEventListener(ev,()=>{if(stage.classList.contains('orig'))showOrig(false)});
+stage.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('online',()=>{if(tokValid())cloudSync()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&tokValid()&&!syncing)cloudSync()});
 
@@ -490,7 +671,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 (async()=>{
   const back=readRedirect();
   try{const saved=await idbGet('state');if(saved&&saved.items)S={items:saved.items||{},outfits:saved.outfits||{},settings:saved.settings||{}}}catch(e){localOk=false}
-  cloudState=tokValid()?'':'local';render();
+  try{avatar=(await idbGet('avatar'))||null;const t=await idbGet('tryon');tryRes=t&&t.img||null}catch(e){}
+  cloudState=tokValid()?'':'local';setTab(ui.tab);
   if(tokValid()){
     if(back||!email())await whoami();
     await cloudSync();
