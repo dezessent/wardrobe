@@ -1,5 +1,1 @@
-// Вставте сюди Client ID з Google Cloud (Credentials → OAuth client ID → Web application).
-// Він не секретний: його можна тримати у відкритому репозиторії.
-window.WARDROBE_CONFIG = {
-  clientId: ""
-};
+window.WARDROBE_CONFIG = { clientId: "152839277802-0vdctbs5o8gh2u2j394pfon6rbljlm0h.apps.googleusercontent.com" };
